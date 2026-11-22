@@ -1,5 +1,6 @@
 "use client";
 
+import Flag from "@/components/Flag";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -155,7 +156,7 @@ export default function RateBoard({ rows, updatedAt }: RateBoardProps) {
                         <div className="min-w-0">
                           <p className="font-medium text-sm sm:text-base truncate">{row.category}</p>
                           <p className="text-xs sm:text-sm text-gray-400 truncate">
-                            {row.region} card, ${row.amount}
+                            <Flag code={row.region} className="!h-3.5 !w-[18px] mr-1.5 inline-block align-[-2px]" />{row.region} card, ${row.amount}
                           </p>
                         </div>
                       </div>

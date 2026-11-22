@@ -1,5 +1,6 @@
 'use client';
 
+import Flag from "@/components/Flag";
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { fetchTrendsRates, type TrendsRates } from '@/lib/analyticsService';
@@ -282,7 +283,8 @@ export default function RatesTicker() {
                           <img src={rate.gift_card.image_url} alt={rate.asset_name} className="w-full h-full object-contain" />
                         ) : style.icon}
                      </div>
-                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+                     <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 bg-gray-50 dark:bg-gray-800 px-2 py-0.5 rounded-full">
+                         <Flag code={rate.country_code} className="!h-3 !w-4" />
                          {rate.country_code}
                      </span>
                   </div>

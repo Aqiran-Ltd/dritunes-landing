@@ -1,5 +1,6 @@
 'use client';
 
+import Flag from "@/components/Flag";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -390,7 +391,7 @@ export default function TradePage() {
                           <div>
                               <Select
                             label="Region"
-                            options={activeRegions.map(r => ({ id: r, name: r }))}
+                            options={activeRegions.map(r => ({ id: r, name: r, icon: <Flag code={r} /> }))}
                             value={selectedRegion ? { id: selectedRegion, name: selectedRegion } : null}
                             onChange={(opt) => setSelectedRegion(opt.id as string)}
                             placeholder="Select Region"

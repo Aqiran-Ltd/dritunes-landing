@@ -1,4 +1,5 @@
 "use client";
+import Flag from "@/components/Flag";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
@@ -518,7 +519,7 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                       onClick={() => toggleRegionFilter(r)} 
                       className={`flex items-center gap-3 p-3 rounded-2xl transition-all border-2 ${selectedRegions.has(r) ? "bg-gold-500 border-gold-500 text-ink shadow-lg shadow-gold-500/20" : "bg-white dark:bg-gray-800 border-gray-100 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gold-500/50"}`}
                     >
-                      <span className="text-2xl">{regionMapping[r]?.flag || "🏳️"}</span>
+                      <Flag code={r} className="!h-6 !w-8" />
                       <div className="flex flex-col items-start leading-tight">
                         <span className={`text-[9px] font-black uppercase tracking-widest ${selectedRegions.has(r) ? "text-ink/70" : "text-gray-400"}`}>{r}</span>
                         <span className="text-xs font-bold truncate max-w-[100px]">{regionMapping[r]?.name || r}</span>
@@ -671,7 +672,7 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                       <div className="flex items-center gap-3">
                         {style.icon} 
                         <div className="flex items-center gap-2">
-                          <span className="text-2xl">{regionMapping[regName]?.flag || "🏳️"}</span>
+                          <Flag code={regName} className="!h-6 !w-8" />
                           <div className="flex flex-col items-start leading-tight">
                             <span className="text-xs opacity-80 font-black uppercase tracking-widest">{regionMapping[regName]?.name || regName}</span>
                             <span className="text-lg font-black">{catName} <span className="opacity-60">{regName}</span></span>

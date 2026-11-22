@@ -1,5 +1,6 @@
 'use client';
 
+import Flag from "@/components/Flag";
 import { useState, useMemo } from "react";
 import {
   BoltIcon,
@@ -142,7 +143,7 @@ export default function PriceUpdateSection({ initialCategories = [] }: PriceUpda
   }, [initialCategories]);
 
   const regionOptions: SelectOption[] = useMemo(() => {
-    return activeRegions.map(r => ({ id: r, name: r }));
+    return activeRegions.map(r => ({ id: r, name: r, icon: <Flag code={r} /> }));
   }, [activeRegions]);
 
   const cardOptions: SelectOption[] = useMemo(() => {
