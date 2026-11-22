@@ -8,8 +8,6 @@ import {
   CheckCircleIcon,
   ChevronDownIcon,
   ClockIcon,
-  CodeBracketIcon,
-  CreditCardIcon,
   ExclamationTriangleIcon,
   LockClosedIcon,
   MagnifyingGlassIcon,
@@ -27,7 +25,7 @@ import {
 import BrandLogo from "@/components/BrandLogo";
 import BrandImage from "@/components/BrandImage";
 import BuyerDesk, { type Status } from "./BuyerDesk";
-import RateRow from "./RateRow";
+import CountrySections from "./CountrySections";
 
 const IDLE_TIMEOUT_MS = 15 * 60_000;
 const RATE_INPUT_REGEX = /^\d{0,5}(\.\d{0,4})?$/;
@@ -36,8 +34,6 @@ const MAX_RATE = 100_000;
 type Kind = "all" | "physical" | "ecode";
 
 const CURRENCY_SYMBOL: Record<string, string> = { RMB: "¥", CNY: "¥", GHS: "₵" };
-
-const KIND_LABEL = { physical: "Physical card", ecode: "E-Code" } as const;
 
 type Notice = { kind: "success" | "warn" | "error" | "info"; text: string } | null;
 
@@ -607,34 +603,17 @@ export default function BuyerPortal() {
                           transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
                           className="overflow-hidden"
                         >
-                          {(["physical", "ecode"] as const).map((t) => {
-                            const rows = group.items.filter((i) => i.type === t);
-                            if (rows.length === 0) return null;
-                            return (
-                              <div key={t} className="border-t border-gray-100 dark:border-gray-800">
-                                <p className="flex items-center gap-2 px-4 sm:px-5 pt-3 pb-1 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                                  {t === "ecode" ? <CodeBracketIcon className="w-4 h-4" aria-hidden /> : <CreditCardIcon className="w-4 h-4" aria-hidden />}
-                                  {KIND_LABEL[t]}s
-                                  <span className="ml-auto font-normal">{rows.length}</span>
-                                </p>
-                                <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-                                  {rows.map((item) => (
-                                    <RateRow
-                                      key={item.rate_id}
-                                      item={item}
-                                      symbol={symbol}
-                                      label={[item.country_code, item.denomination].filter(Boolean).join(" · ") || "—"}
-                                      value={drafts[item.rate_id] ?? (item.my_rate != null ? String(item.my_rate) : "")}
-                                      changed={dirtyIds.includes(item.rate_id)}
-                                      busy={busy}
-                                      onChange={(v) => onChangeRate(item.rate_id, v)}
-                                      onCancelHold={() => cancelHold(item)}
-                                    />
-                                  ))}
-                                </ul>
-                              </div>
-                            );
-                          })}
+                          <CountrySections
+                            brand={group.asset_name}
+                            items={group.items}
+                            symbol={symbol}
+                            drafts={drafts}
+                            dirtyIds={dirtyIds}
+                            busy={busy}
+                            forceOpen={searching}
+                            onChangeRate={onChangeRate}
+                            onCancelHold={cancelHold}
+                          />
                         </motion.div>
                       )}
                     </AnimatePresence>

@@ -2,7 +2,6 @@
 
 import { ClockIcon } from "@heroicons/react/24/outline";
 import type { BuyerSheetItem } from "@/lib/buyerService";
-import Flag from "@/components/Flag";
 import { money as fmt } from "./format";
 
 interface RateRowProps {
@@ -26,10 +25,7 @@ export default function RateRow({ item, label, symbol, value, changed, busy, onC
     <li className="px-4 sm:px-5 py-3.5">
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0 pt-1">
-          <p className="flex items-center gap-2 text-sm font-semibold break-words">
-            <Flag code={item.country_code} />
-            <span className="min-w-0">{label}</span>
-          </p>
+          <p className="text-sm font-semibold break-words">{label}</p>
           {item.my_rate != null && (
             <p className={`mt-0.5 text-xs ${item.expired ? "text-crimson font-medium" : "text-gray-500 dark:text-gray-400"}`}>
               {item.expired ? "Expired" : "Valid until"} {item.expires_at ? new Date(item.expires_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : ""}
