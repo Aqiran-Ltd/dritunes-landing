@@ -8,8 +8,8 @@ import type { BuyerSheetItem } from "@/lib/buyerService";
 import RateRow from "./RateRow";
 
 const TYPES = [
-  { id: "physical", label: "Physical cards", Icon: CreditCardIcon },
-  { id: "ecode", label: "E-Codes", Icon: CodeBracketIcon },
+  { id: "physical", label: "Physical cards", Icon: CreditCardIcon, line: "border-sky-400/60 dark:border-sky-400/50", icon: "text-sky-600 dark:text-sky-400" },
+  { id: "ecode", label: "E-Codes", Icon: CodeBracketIcon, line: "border-violet-400/60 dark:border-violet-400/50", icon: "text-violet-600 dark:text-violet-400" },
 ] as const;
 
 const OTHER = "—";
@@ -127,15 +127,15 @@ export default function CountrySections({ brand, items, symbol, drafts, dirtyIds
             </button>
 
             <Collapse id={`c-${slug(code)}`} open={cOpen}>
-              <div className="pb-2 pl-3 sm:pl-5 border-l-2 border-gold/40 ml-4 sm:ml-5 mb-2">
-                {TYPES.map(({ id, label, Icon }) => {
+              <div className="pb-2 ml-4 sm:ml-5 space-y-1">
+                {TYPES.map(({ id, label, Icon, line, icon }) => {
                   const list = rows.filter((r) => r.type === id);
                   if (list.length === 0) return null;
                   const tKey = `${code}|${id}`;
                   const tDirty = list.some((r) => dirty.has(r.rate_id));
                   const tOpen = forceOpen || tDirty || open.has(tKey);
                   return (
-                    <div key={id}>
+                    <div key={id} className={`pl-3 sm:pl-5 border-l-2 ${line}`}>
                       <button
                         type="button"
                         onClick={() => toggle(tKey)}
@@ -143,7 +143,7 @@ export default function CountrySections({ brand, items, symbol, drafts, dirtyIds
                         aria-controls={`t-${slug(tKey)}`}
                         className="w-full flex items-center gap-2.5 pr-4 sm:pr-5 py-2.5 text-left cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-200 hover:text-ink dark:hover:text-white"
                       >
-                        <Icon className="w-4 h-4 shrink-0 text-gold-700 dark:text-gold" aria-hidden />
+                        <Icon className={`w-4 h-4 shrink-0 ${icon}`} aria-hidden />
                         <span className="flex-1">{label}</span>
                         <span className="text-xs font-normal text-gray-500 dark:text-gray-400 tabular-nums">{list.length}</span>
                         <Chevron open={tOpen} />
