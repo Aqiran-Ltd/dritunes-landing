@@ -1,6 +1,6 @@
 'use client';
 
-import Flag from "@/components/Flag";
+import Flag, { regionName } from "@/components/Flag";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -247,6 +247,21 @@ export default function TradePage() {
     return null;
   }, [availableCards, selectedCardId]);
 
+  // Types depend on the exact card chosen: only the ones that have a rate for it are offered.
+  const typeOptions = useMemo(() => {
+    if (!activeCard) return [];
+    return [
+      ...(activeCard.physicalId ? [{ id: 'physical', name: 'Physical Card' }] : []),
+      ...(activeCard.ecodeId ? [{ id: 'ecode', name: 'E-Code' }] : []),
+      ...(activeCard.ecodeImageId ? [{ id: 'ecode_image', name: 'E-Code (image)' }] : []),
+    ];
+  }, [activeCard]);
+
+  // Drop a chosen type that the newly selected card doesn't offer.
+  useEffect(() => {
+    if (activeCard && selectedType && !typeOptions.some(o => o.id === selectedType)) setSelectedType(null);
+  }, [activeCard, typeOptions, selectedType]);
+
   const currentRate = useMemo(() => {
      if (!activeCard || !selectedType) return 0;
      if (selectedType === 'physical') return activeCard.rates.ghsPhysical;
@@ -394,43 +409,33 @@ export default function TradePage() {
                           <div>
                               <Select
                             label="Region"
-                            options={activeRegions.map(r => ({ id: r, name: r, icon: <Flag code={r} /> }))}
-                            value={selectedRegion ? { id: selectedRegion, name: selectedRegion } : null}
+                            options={activeRegions.map(r => ({ id: r, name: regionName(r), icon: <Flag code={r} /> }))}
+                            value={selectedRegion ? { id: selectedRegion, name: regionName(selectedRegion), icon: <Flag code={selectedRegion} /> } : null}
                             onChange={(opt) => setSelectedRegion(opt.id as string)}
                             placeholder="Select Region"
+                            disabled={!activeCategory}
                           />
                           </div>
                           <div>
                               <Select
-                            label="Type"
-                            options={[
-                                { id: 'physical', name: 'Physical Card' },
-                                { id: 'ecode', name: 'E-Code' },
-                                // Screenshots have their own rate, so only offer them for cards bought that way.
-                                ...(activeCard?.ecodeImageId ? [{ id: 'ecode_image', name: 'E-Code (image)' }] : [])
-                            ]}
-                            value={selectedType === 'physical' 
-                                ? { id: 'physical', name: 'Physical Card' } 
-                                : selectedType === 'ecode' 
-                                    ? { id: 'ecode', name: 'E-Code' }
-                                    : selectedType === 'ecode_image'
-                                        ? { id: 'ecode_image', name: 'E-Code (image)' }
-                                        : null
-                            }
-                            onChange={(opt) => setSelectedType(opt.id as 'physical' | 'ecode' | 'ecode_image')}
-                            placeholder="Select Type"
-                          />
-                          </div>
-                      </div>
-
-                      <div>
-                          <Select
                             label="Card Amount on Label"
                             options={availableCards.map((c, i) => ({ id: i, name: c.amount }))}
                             value={selectedCardId >= 0 && availableCards[selectedCardId] ? { id: selectedCardId, name: availableCards[selectedCardId].amount } : null}
                             onChange={(opt) => setSelectedCardId(Number(opt.id))}
                             placeholder="Select Amount"
                             disabled={!selectedRegion}
+                          />
+                          </div>
+                      </div>
+
+                      <div>
+                          <Select
+                            label="Type"
+                            options={typeOptions}
+                            value={typeOptions.find(o => o.id === selectedType) ?? null}
+                            onChange={(opt) => setSelectedType(opt.id as 'physical' | 'ecode' | 'ecode_image')}
+                            placeholder={activeCard ? 'Select Type' : 'Select category, region and amount first'}
+                            disabled={!activeCard}
                           />
                       </div>
 

@@ -10,6 +10,19 @@ export function flagCode(code?: string | null): string | null {
   return (ALIAS[c] ?? c).toLowerCase();
 }
 
+let regionNames: Intl.DisplayNames | null = null;
+/** Full country name for a 2-letter code ("US" -> "United States"); non-codes such as "Global" pass through. */
+export function regionName(code?: string | null): string {
+  const raw = (code ?? "").trim();
+  if (!/^[A-Za-z]{2}$/.test(raw)) return raw;
+  try {
+    regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });
+    return regionNames.of(raw.toUpperCase() === "UK" ? "GB" : raw.toUpperCase()) ?? raw;
+  } catch {
+    return raw;
+  }
+}
+
 export default function Flag({ code, className = "" }: { code?: string | null; className?: string }) {
   const c = flagCode(code);
   if (!c) {

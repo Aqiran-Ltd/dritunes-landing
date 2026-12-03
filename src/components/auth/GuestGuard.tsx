@@ -3,6 +3,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { peekPostLoginRedirect } from '@/lib/postLoginRedirect';
 
 export default function GuestGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading, needsVerification } = useAuth();
@@ -13,7 +14,7 @@ export default function GuestGuard({ children }: { children: React.ReactNode }) 
       if (needsVerification) {
          router.push('/auth/otp');
       } else {
-         router.push('/dashboard');
+         router.push(peekPostLoginRedirect());
       }
     }
   }, [user, isLoading, needsVerification, router]);

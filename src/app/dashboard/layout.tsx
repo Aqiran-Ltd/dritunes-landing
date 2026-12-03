@@ -1,5 +1,6 @@
 'use client';
 
+import { rememberPostLoginRedirect, clearPostLoginRedirect } from '@/lib/postLoginRedirect';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter, usePathname } from 'next/navigation';
@@ -40,12 +41,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (!isLoading && !user) {
+      // A pre-filled trade link opened while signed out should survive the login.
+      if (pathname === '/dashboard/trade') rememberPostLoginRedirect(`${pathname}${window.location.search}`);
       router.push('/auth/login');
+    } else if (!isLoading && user && !needsVerification) {
+      clearPostLoginRedirect();
     } else if (!isLoading && user && needsVerification) {
       // Nothing in the dashboard is reachable until email and phone are both verified.
       router.replace('/auth/otp');
     }
-  }, [user, isLoading, needsVerification, router]);
+  }, [user, isLoading, needsVerification, router, pathname]);
 
   useEffect(() => {
     const fetchPendingTrades = async () => {

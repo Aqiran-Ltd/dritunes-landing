@@ -1,4 +1,5 @@
 "use client";
+import { goToTrade } from "@/lib/postLoginRedirect";
 import Flag from "@/components/Flag";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +34,7 @@ import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { fetchRates, fetchGiftCardGroups, withBrandImages, type GiftCard, type Category, type Rate, type GiftCardBrand } from "@/lib/ratesService";
 import { useSettings } from "@/contexts/SettingsContext";
+import { cardTypeBadgeClasses } from "@/lib/cardType";
 
 // Types
 type Currency = "RMB" | "GHS" | "NGN";
@@ -641,7 +643,7 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                     <span className="font-black text-lg text-gray-900 dark:text-white">{activeCategory?.cards.length || 0}</span>
                   </div>
                 </div>
-                <button onClick={() => router.push(`/dashboard/trade?asset=${encodeURIComponent(activeCategoryName)}`)} className="w-full h-14 bg-gold hover:bg-gold-400 text-ink font-semibold rounded-full transition-colors flex items-center justify-center gap-3 text-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink dark:focus-visible:outline-gold">
+                <button onClick={() => goToTrade(router, !!user, `/dashboard/trade?asset=${encodeURIComponent(activeCategoryName)}`)} className="cursor-pointer w-full h-14 bg-gold hover:bg-gold-400 text-ink font-semibold rounded-full transition-colors flex items-center justify-center gap-3 text-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink dark:focus-visible:outline-gold">
                   Trade this card
                 </button>
               </div>
@@ -717,9 +719,9 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                                         <td className="px-6 py-4 font-bold text-gray-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors uppercaseTracking">{card.amount}</td>
                                         <td className="px-6 py-4"><div className={`text-xl font-black ${isAvailable ? "text-gray-900 dark:text-white" : "text-gray-400"}`}>{isAvailable ? <>{getCurrencySymbol(selectedCurrency)}{rate.toFixed(2)}</> : '-'}</div></td>
                                         <td className="px-6 py-4">{isAvailable ? (<span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"><span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" /> Available</span>) : (<span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400">Currently Unavailable</span>)}</td>
-                                        {selectedCurrency !== "RMB" && (<td className="px-6 py-4"><span className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${type === "Physical" ? "bg-gold-100 text-gold-700 dark:text-gold-400 dark:bg-gold-900/40" : "bg-blue-100 text-blue-600 dark:bg-blue-900/40"}`}>{type}</span></td>)}
+                                        {selectedCurrency !== "RMB" && (<td className="px-6 py-4"><span className={`px-2 py-1 rounded text-[10px] font-black uppercase tracking-widest ${cardTypeBadgeClasses(type)}`}>{type}</span></td>)}
                                         <td className="px-6 py-4">{isAvailable && (<div className="flex items-center gap-2">
-                                              <button onClick={() => { audit.log('trade_intent_platform', { asset: catName, region: regName, amount: card.amount, rate: rate, currency: selectedCurrency, type }); router.push(user ? `/dashboard/trade?asset=${encodeURIComponent(catName)}&region=${encodeURIComponent(regName)}&card=${encodeURIComponent(card.amount)}&type=${encodeURIComponent(type)}` : '/auth/login'); }} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gold-500 hover:bg-gold-600 text-ink text-xs font-bold shadow-md shadow-gold-900/10 transition-all hover:scale-105" title="Trade Now"><BoltIcon className="w-3.5 h-3.5" /> Trade Now</button>
+                                              <button onClick={() => { audit.log('trade_intent_platform', { asset: catName, region: regName, amount: card.amount, rate: rate, currency: selectedCurrency, type }); goToTrade(router, !!user, `/dashboard/trade?asset=${encodeURIComponent(catName)}&region=${encodeURIComponent(regName)}&card=${encodeURIComponent(card.amount)}&type=${encodeURIComponent(type)}`); }} className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gold-500 hover:bg-gold-600 text-ink text-xs font-bold shadow-md shadow-gold-900/10 transition-all hover:scale-105" title="Trade Now"><BoltIcon className="w-3.5 h-3.5" /> Trade Now</button>
                                               {settings?.offer_trade_via_whatsapp && (<button onClick={() => handleTrade({ ...card }, catName, regName, type)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-md shadow-green-900/10 transition-all hover:scale-105" title="Chat on WhatsApp"><ChatBubbleLeftEllipsisIcon className="w-3.5 h-3.5" /> WhatsApp</button>)}
                                             </div>)}</td>
                                       </tr>
@@ -744,14 +746,14 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                                     <div>
                                       <div className="font-bold text-gray-900 dark:text-white mb-1 uppercaseTracking">{card.amount}</div>
                                       <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2">
-                                        {selectedCurrency !== "RMB" && <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${type === "Physical" ? "bg-gold-100 text-gold-700 dark:text-gold-400" : "bg-blue-100 text-blue-600"}`}>{type}</span>}
+                                        {selectedCurrency !== "RMB" && <span className={`px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-widest ${cardTypeBadgeClasses(type)}`}>{type}</span>}
                                         {!isAvailable && <span className="text-gold-700 dark:text-gold-400">Unavailable</span>}
                                       </div>
                                     </div>
                                     <div className="text-right flex items-center gap-3">
                                       <div>{isAvailable ? (<div className="text-xl font-black text-gray-900 dark:text-white">{getCurrencySymbol(selectedCurrency)}{rate.toFixed(2)}</div>) : (<span className="text-sm font-bold text-gray-400">N/A</span>)}{isAvailable && <div className="text-[10px] font-bold text-green-600 dark:text-green-400 uppercase tracking-wide">Rate</div>}</div>
                                       {isAvailable && (<div className="flex gap-2">
-                                          <button onClick={() => { audit.log('trade_intent_platform', { asset: catName, region: regName, amount: card.amount, rate: rate, currency: selectedCurrency, type }); router.push(user ? `/dashboard/trade?asset=${encodeURIComponent(catName)}&region=${encodeURIComponent(regName)}&card=${encodeURIComponent(card.amount)}&type=${encodeURIComponent(type)}` : '/auth/login'); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold-100 dark:bg-gold-900/30 text-gold-700 dark:text-gold-400 rounded-lg hover:bg-gold-200 transition-colors text-xs font-bold whitespace-nowrap" title="Trade Now"><BoltIcon className="w-4 h-4" /> Trade Now</button>
+                                          <button onClick={() => { audit.log('trade_intent_platform', { asset: catName, region: regName, amount: card.amount, rate: rate, currency: selectedCurrency, type }); goToTrade(router, !!user, `/dashboard/trade?asset=${encodeURIComponent(catName)}&region=${encodeURIComponent(regName)}&card=${encodeURIComponent(card.amount)}&type=${encodeURIComponent(type)}`); }} className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold-100 dark:bg-gold-900/30 text-gold-700 dark:text-gold-400 rounded-lg hover:bg-gold-200 transition-colors text-xs font-bold whitespace-nowrap" title="Trade Now"><BoltIcon className="w-4 h-4" /> Trade Now</button>
                                           {settings?.offer_trade_via_whatsapp && (<button onClick={() => handleTrade(card, catName, regName, type)} className="p-2 bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 rounded-lg hover:bg-green-200 transition-colors" title="Chat on WhatsApp"><ChatBubbleLeftEllipsisIcon className="w-5 h-5" /></button>)}
                                         </div>)}
                                     </div>

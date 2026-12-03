@@ -1,5 +1,7 @@
 'use client';
 
+import { useAuth } from "@/contexts/AuthContext";
+import { goToTrade } from "@/lib/postLoginRedirect";
 import Flag from "@/components/Flag";
 import { useState, useMemo } from "react";
 import {
@@ -24,6 +26,7 @@ interface PriceUpdateSectionProps {
 
 export default function PriceUpdateSection({ initialCategories = [] }: PriceUpdateSectionProps) {
   const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const { settings } = useSettings();
 
   // -- Selection State -- //
@@ -297,7 +300,7 @@ export default function PriceUpdateSection({ initialCategories = [] }: PriceUpda
 
               <div className={`grid gap-3 ${settings?.offer_trade_via_whatsapp ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
                  <button
-                   onClick={() => router.push(`/dashboard/trade?asset=${encodeURIComponent(selectedCatName)}&region=${encodeURIComponent(selectedRegion)}&card=${encodeURIComponent(activeCard?.amount || '')}&amount=${encodeURIComponent(amount)}&type=${encodeURIComponent(selectedType)}`)}
+                   onClick={() => goToTrade(router, isAuthenticated, `/dashboard/trade?asset=${encodeURIComponent(selectedCatName)}&region=${encodeURIComponent(selectedRegion)}&card=${encodeURIComponent(activeCard?.amount || '')}&amount=${encodeURIComponent(amount)}&type=${encodeURIComponent(selectedType)}`)}
                    disabled={!isValid || calculatedValue <= 0}
                    className="w-full h-13 sm:h-14 bg-gold hover:bg-gold-400 disabled:bg-gray-200 dark:disabled:bg-gray-800 disabled:text-gray-500 disabled:cursor-not-allowed text-ink font-semibold rounded-full transition-colors flex items-center justify-center text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink dark:focus-visible:outline-gold active:scale-[0.98]"
                  >

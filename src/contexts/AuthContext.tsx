@@ -1,5 +1,6 @@
 'use client';
 
+import { peekPostLoginRedirect } from '@/lib/postLoginRedirect';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { api, ApiError, SESSION_ENDED_EVENT, type SessionEndReason } from '@/lib/api';
 import { getDeviceId, getDeviceMeta } from '@/lib/device';
@@ -179,7 +180,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
          setUser(userData);
          // Accounts that still have an unverified email or phone must finish that first.
          const unverified = userData.phone_verified_at === null || userData.email_verified_at === null;
-         router.push(unverified ? '/auth/otp' : '/dashboard');
+         router.push(unverified ? '/auth/otp' : peekPostLoginRedirect());
       } else {
          console.error('Failed to parse user data:', response);
          throw new Error('Failed to fetch user details.');
@@ -249,7 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPending(null);
     if (userData) setUser(userData);
     toast.success('Account created successfully!');
-    router.push('/dashboard');
+    router.push(peekPostLoginRedirect());
   };
 
   const resendRegistrationOtp = async (channel: VerifyChannel) => {
