@@ -774,9 +774,15 @@ export function validateEndpointBody(
       return { valid: false, message: 'Invalid password.' };
     }
 
+    // Cloudflare Turnstile one-time token: must survive this rebuild or the backend (once enforcing) refuses the login.
+    const cf_turnstile_token =
+      typeof sanitized.cf_turnstile_token === 'string' && sanitized.cf_turnstile_token.length <= 2048
+        ? sanitized.cf_turnstile_token
+        : '';
+
     return {
       valid: true,
-      sanitizedBody: { email, password },
+      sanitizedBody: { email, password, ...(cf_turnstile_token ? { cf_turnstile_token } : {}) },
     };
   }
 

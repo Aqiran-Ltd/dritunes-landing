@@ -8,12 +8,15 @@ import { Input } from '@/components/ui/Input';
 import { EnvelopeIcon, LockClosedIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import GuestGuard from '@/components/auth/GuestGuard';
 import { toast } from 'react-hot-toast';
+import Turnstile, { TURNSTILE_SITE_KEY } from '@/components/auth/Turnstile';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,18 +30,25 @@ export default function LoginPage() {
       return;
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      setError('Please complete the security check.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
     const loadingToast = toast.loading('Logging in...');
 
     try {
-      await login({ email: trimmedEmail, password: formData.password });
+      await login({ email: trimmedEmail, password: formData.password, cf_turnstile_token: captchaToken });
       toast.success('Logged in successfully!', { id: loadingToast });
     } catch (err: any) {
       const msg = err.message || 'Failed to login';
       setError(msg);
       toast.error(msg, { id: loadingToast });
       setIsLoading(false);
+      // A token works once: always ask for a fresh challenge after a failed attempt.
+      setCaptchaReset((n) => n + 1);
     }
   };
 
@@ -102,6 +112,8 @@ export default function LoginPage() {
               </div>
           </div>
         </div>
+
+        <Turnstile onToken={setCaptchaToken} resetSignal={captchaReset} />
 
         <Button 
           type="submit" 
