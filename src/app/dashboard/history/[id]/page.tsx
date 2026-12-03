@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TradeChatPanel } from '@/components/dashboard/TradeChatPanel';
 import { resolveStorageUrl } from '@/lib/storage';
+import { cardTypeBadgeClasses, cardTypeLabel } from '@/lib/cardType';
 
 interface TradeDetail {
   id: number;
@@ -33,6 +34,7 @@ interface TradeDetail {
   user_id: number;
   asset_type: 'gift_card';
   asset_name: string;
+  card_type?: string | null; // the trade's own copy of the rate type
   amount: string;
   code: string | null;
   rate_id: number;
@@ -317,8 +319,10 @@ export default function TradeDetailPage() {
                   </div>
                   <div className="space-y-1 p-5 bg-gray-50 dark:bg-gray-800/50 rounded-3xl">
                      <p className="text-[10px] text-gray-400 font-bold uppercase">Card Type</p>
-                     <p className="font-black text-gray-900 dark:text-white capitalize">
-                        {trade.rate?.type || 'Gift Card'}
+                     <p>
+                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider ${cardTypeBadgeClasses(trade.card_type || trade.rate?.type)}`}>
+                           {cardTypeLabel(trade.card_type || trade.rate?.type)}
+                        </span>
                      </p>
                   </div>
                   <div className="space-y-1 p-5 bg-gold-50 dark:bg-gold-900/10 rounded-3xl border border-gold-100 dark:border-gold-900/20">

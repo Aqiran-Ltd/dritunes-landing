@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { cardTypeBadgeClasses, cardTypeKey, cardTypeLabel } from '@/lib/cardType';
 import { fetchRateHistory, type RateHistoryItem, type RateHistoryPage } from '@/lib/analyticsService';
 import {
   ArrowTrendingUpIcon,
@@ -10,6 +11,7 @@ import {
   XMarkIcon,
   CreditCardIcon,
   TicketIcon,
+  PhotoIcon,
 } from '@heroicons/react/24/outline';
 
 function getDelta(oldRate: string, newRate: string) {
@@ -33,17 +35,12 @@ function ActionBadge({ action }: { action: RateHistoryItem['action'] }) {
 
 function TypeBadge({ type }: { type: string | null | undefined }) {
   if (!type) return <span className="text-gray-400">—</span>;
-  const isPhysical = type.toLowerCase() === 'physical';
-  const Icon = isPhysical ? CreditCardIcon : TicketIcon;
-  
+  const Icon = cardTypeKey(type) === 'physical' ? CreditCardIcon : cardTypeKey(type) === 'ecode_image' ? PhotoIcon : TicketIcon;
+
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-      isPhysical 
-        ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' 
-        : 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400'
-    }`}>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${cardTypeBadgeClasses(type)}`}>
       <Icon className="w-3 h-3 stroke-[2.5]" />
-      {type}
+      {cardTypeLabel(type)}
     </span>
   );
 }
