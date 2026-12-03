@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDownIcon, CodeBracketIcon, CreditCardIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, CodeBracketIcon, CreditCardIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import Flag from "@/components/Flag";
 import type { BuyerSheetItem } from "@/lib/buyerService";
 import RateRow from "./RateRow";
@@ -10,6 +10,7 @@ import RateRow from "./RateRow";
 const TYPES = [
   { id: "physical", label: "Physical cards", Icon: CreditCardIcon, line: "border-sky-400/60 dark:border-sky-400/50", icon: "text-sky-600 dark:text-sky-400" },
   { id: "ecode", label: "E-Codes", Icon: CodeBracketIcon, line: "border-violet-400/60 dark:border-violet-400/50", icon: "text-violet-600 dark:text-violet-400" },
+  { id: "ecode_image", label: "E-Codes (image)", Icon: PhotoIcon, line: "border-teal-400/60 dark:border-teal-400/50", icon: "text-teal-600 dark:text-teal-400" },
 ] as const;
 
 const OTHER = "—";

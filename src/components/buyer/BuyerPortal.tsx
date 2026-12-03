@@ -31,7 +31,7 @@ const IDLE_TIMEOUT_MS = 15 * 60_000;
 const RATE_INPUT_REGEX = /^\d{0,5}(\.\d{0,4})?$/;
 const MAX_RATE = 100_000;
 
-type Kind = "all" | "physical" | "ecode";
+type Kind = "all" | "physical" | "ecode" | "ecode_image";
 
 const CURRENCY_SYMBOL: Record<string, string> = { RMB: "¥", CNY: "¥", GHS: "₵" };
 
@@ -474,12 +474,13 @@ export default function BuyerPortal() {
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl text-base sm:text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500"
                   />
                 </div>
-                <div role="group" aria-label="Card type" className="grid grid-cols-3 gap-1 rounded-xl bg-gray-200/70 dark:bg-gray-800 p-1 sm:w-64">
+                <div role="group" aria-label="Card type" className="grid grid-cols-4 gap-1 rounded-xl bg-gray-200/70 dark:bg-gray-800 p-1 sm:w-80">
                   {(
                     [
                       ["all", "All"],
                       ["physical", "Physical"],
                       ["ecode", "E-Code"],
+                      ["ecode_image", "Image"],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -539,6 +540,7 @@ export default function BuyerPortal() {
                 const open = isOpen(group.asset_name);
                 const physicalCount = group.items.filter((i) => i.type === "physical").length;
                 const ecodeCount = group.items.filter((i) => i.type === "ecode").length;
+                const imageCount = group.items.filter((i) => i.type === "ecode_image").length;
                 const quoted = group.items.filter((i) => i.my_rate != null && !i.expired).length;
                 const heldCount = group.items.filter((i) => i.pending_rate != null).length;
                 const panelId = `panel-${group.asset_name.replace(/[^A-Za-z0-9]/g, "-")}`;
@@ -562,7 +564,7 @@ export default function BuyerPortal() {
                           <h2 className="font-semibold truncate">{group.asset_name}</h2>
                           <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-gray-500 dark:text-gray-400">
                             <span>
-                              {physicalCount} physical · {ecodeCount} e-code · {quoted} quoted
+                              {physicalCount} physical · {ecodeCount} e-code{imageCount > 0 ? ` · ${imageCount} image` : ""} · {quoted} quoted
                             </span>
                             {heldCount > 0 && (
                               <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 font-medium">
