@@ -6,6 +6,7 @@ export interface Rate {
   sourcePhysical: number;
   ghsPhysical: number;
   ghsEcode: number;
+  ghsEcodeImage: number; // e-code sent as a screenshot has its own rate
   ngnPhysical: number;
   ngnEcode: number;
 }
@@ -19,6 +20,7 @@ export interface GiftCard {
   rates: Rate;
   physicalId?: number; // ID for physical trade
   ecodeId?: number;    // ID for ecode trade
+  ecodeImageId?: number; // ID for image ecode trade
   logoUrl?: string;    // Brand logo URL
   brandNote?: string;  // Brand-specific note
 }
@@ -53,7 +55,7 @@ interface ApiRateItem {
   asset_name: string;     // e.g. "Asda"
   denomination: string;   // e.g. "100~500 (P)"
   country_code: string;   // e.g. "GB"
-  type: 'physical' | 'ecode';
+  type: 'physical' | 'ecode' | 'ecode_image';
   rate: string;           // The payout rate
   status: string;
   asset_image?: string | null; // per-rate image; placeholder when none uploaded
@@ -140,11 +142,13 @@ export async function fetchRates(token?: string): Promise<RatesData> {
             sourcePhysical: parseFloat(item.rate || '0'), 
             ghsPhysical: 0,
             ghsEcode: 0,
+            ghsEcodeImage: 0,
             ngnPhysical: 0, 
             ngnEcode: 0, 
           },
           physicalId: item.type === 'physical' ? item.id : undefined,
           ecodeId: item.type === 'ecode' ? item.id : undefined,
+          ecodeImageId: item.type === 'ecode_image' ? item.id : undefined,
           logoUrl: realImage(item.gift_card?.image_url) || realImage(item.asset_image),
           brandNote: item.gift_card?.note || undefined,
         };
@@ -157,6 +161,9 @@ export async function fetchRates(token?: string): Promise<RatesData> {
         groups[key].rates.ghsPhysical = rateVal;
         groups[key].physicalId = item.id;
         groups[key].rates.sourcePhysical = rateVal;
+      } else if (item.type === 'ecode_image') {
+        groups[key].rates.ghsEcodeImage = rateVal;
+        groups[key].ecodeImageId = item.id;
       } else {
         groups[key].rates.ghsEcode = rateVal;
         groups[key].ecodeId = item.id;

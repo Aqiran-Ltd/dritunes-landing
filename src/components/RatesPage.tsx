@@ -36,7 +36,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 
 // Types
 type Currency = "RMB" | "GHS" | "NGN";
-type DeliveryType = "Physical" | "E-Code" | "All";
+type DeliveryType = "Physical" | "E-Code" | "E-Code (image)" | "All";
 type SortOption = "rate-high" | "rate-low" | "region-asc" | "region-desc" | "amount-asc" | "amount-desc";
 
 const regionMapping: Record<string, { name: string; flag: string }> = {
@@ -235,8 +235,11 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
     if (delivery === "All") {
       const physical = currency === "GHS" ? rate.ghsPhysical : rate.ngnPhysical;
       const ecode = currency === "GHS" ? rate.ghsEcode : rate.ngnEcode;
-      return Math.max(physical, ecode);
+      const image = currency === "GHS" ? rate.ghsEcodeImage || 0 : 0;
+      return Math.max(physical, ecode, image);
     }
+    // Screenshot e-codes are only priced in cedis.
+    if (delivery === "E-Code (image)") return currency === "GHS" ? rate.ghsEcodeImage || 0 : 0;
     if (currency === "GHS") return delivery === "Physical" ? rate.ghsPhysical : rate.ghsEcode;
     if (currency === "NGN") return delivery === "Physical" ? rate.ngnPhysical : rate.ngnEcode;
     return 0;
@@ -467,7 +470,8 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                   options={[
                     { id: "All", name: "All Types" },
                     { id: "Physical", name: "Physical" },
-                    { id: "E-Code", name: "E-Code" }
+                    { id: "E-Code", name: "E-Code" },
+                    { id: "E-Code (image)", name: "E-Code (image)" }
                   ]} 
                   value={{ id: deliveryType, name: deliveryType === "All" ? "All Types" : deliveryType }} 
                   onChange={(opt) => setDeliveryType(opt.id as DeliveryType)} 
@@ -699,7 +703,7 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                                 </thead>
                                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                   {sortedCards.flatMap(card => {
-                                    const types: ("Physical" | "E-Code")[] = deliveryType === "All" ? ["Physical", "E-Code"] : [deliveryType as "Physical" | "E-Code"];
+                                    const types: ("Physical" | "E-Code" | "E-Code (image)")[] = deliveryType === "All" ? ["Physical", "E-Code", ...(card.rates.ghsEcodeImage > 0 ? ["E-Code (image)" as const] : [])] : [deliveryType as "Physical" | "E-Code" | "E-Code (image)"];
                                     return types.map(type => ({ card, type }));
                                   }).filter(item => {
                                     if (showUnavailable) return true;
@@ -726,7 +730,7 @@ export default function RatesPage({ deepCard, deepRegion }: { deepCard?: string;
                             </div>
                             <div className="md:hidden divide-y divide-gray-100 dark:divide-gray-800">
                               {sortedCards.flatMap(card => {
-                                const types: ("Physical" | "E-Code")[] = deliveryType === "All" ? ["Physical", "E-Code"] : [deliveryType as "Physical" | "E-Code"];
+                                const types: ("Physical" | "E-Code" | "E-Code (image)")[] = deliveryType === "All" ? ["Physical", "E-Code", ...(card.rates.ghsEcodeImage > 0 ? ["E-Code (image)" as const] : [])] : [deliveryType as "Physical" | "E-Code" | "E-Code (image)"];
                                 return types.map(type => ({ card, type }));
                               }).filter(item => {
                                 if (showUnavailable) return true;

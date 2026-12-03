@@ -19,7 +19,7 @@ export function topRates(categories: Category[], limit = 18): BoardRow[] {
 
   for (const category of categories) {
     for (const card of category.cards) {
-      const rate = Math.max(card.rates.ghsPhysical || 0, card.rates.ghsEcode || 0);
+      const rate = Math.max(card.rates.ghsPhysical || 0, card.rates.ghsEcode || 0, card.rates.ghsEcodeImage || 0);
       if (rate <= 0) continue;
       const key = `${category.name}|${card.region}`;
       const current = best.get(key);

@@ -54,7 +54,7 @@ export default function TradePage() {
   const [selectedCatName, setSelectedCatName] = useState<string>('');
   const [selectedRegion, setSelectedRegion] = useState<string>('');
   const [selectedCardId, setSelectedCardId] = useState<number>(-1);
-  const [selectedType, setSelectedType] = useState<'physical' | 'ecode' | null>(null);
+  const [selectedType, setSelectedType] = useState<'physical' | 'ecode' | 'ecode_image' | null>(null);
   const [amount, setAmount] = useState<string>('');
   
   // -- Payout Details --
@@ -191,6 +191,7 @@ export default function TradePage() {
 
       if (type) {
         if (type.toLowerCase() === 'physical') setSelectedType('physical');
+        else if (type.toLowerCase() === 'e-code (image)' || type.toLowerCase() === 'ecode_image') setSelectedType('ecode_image');
         else if (type.toLowerCase() === 'e-code' || type.toLowerCase() === 'ecode') setSelectedType('ecode');
       }
     }
@@ -248,7 +249,9 @@ export default function TradePage() {
 
   const currentRate = useMemo(() => {
      if (!activeCard || !selectedType) return 0;
-     return selectedType === 'physical' ? activeCard.rates.ghsPhysical : activeCard.rates.ghsEcode;
+     if (selectedType === 'physical') return activeCard.rates.ghsPhysical;
+     if (selectedType === 'ecode_image') return activeCard.rates.ghsEcodeImage;
+     return activeCard.rates.ghsEcode;
   }, [activeCard, selectedType]);
 
   const amountCheck = useMemo(() => {
@@ -280,7 +283,7 @@ export default function TradePage() {
       const isWithdrawalValid = withdrawalPreference === 'wallet' || (withdrawalPreference === 'direct_payout' && selectedUserMethodId !== -1);
       const trimmedCode = code.trim();
       const isCodeValid = selectedType !== 'ecode' || (trimmedCode.length >= 3 && trimmedCode.length <= 500);
-      const isAttachmentsValid = selectedType !== 'physical' || (attachments.length > 0 && attachments.length <= MAX_TRADE_IMAGES);
+      const isAttachmentsValid = (selectedType !== 'physical' && selectedType !== 'ecode_image') || (attachments.length > 0 && attachments.length <= MAX_TRADE_IMAGES);
       return !!activeCard && !!selectedType && amountCheck.isValid && estimatedPayout > 0 && !isNaN(amt) && amt >= 0.01 && amt <= 100000 && isWithdrawalValid && isCodeValid && isAttachmentsValid;
   }, [activeCard, selectedType, amountCheck.isValid, estimatedPayout, amount, code, attachments, withdrawalPreference, selectedUserMethodId]);
 
@@ -296,7 +299,7 @@ export default function TradePage() {
 
       const payload: any = {
           amount: parseFloat(amount),
-          rate_id: selectedType === 'physical' ? activeCard.physicalId : activeCard.ecodeId,
+          rate_id: selectedType === 'physical' ? activeCard.physicalId : selectedType === 'ecode_image' ? activeCard.ecodeImageId : activeCard.ecodeId,
           asset_name: activeCard.assetName,
           asset_type: 'gift_card',
           user_notes: userNotes,
@@ -402,15 +405,19 @@ export default function TradePage() {
                             label="Type"
                             options={[
                                 { id: 'physical', name: 'Physical Card' },
-                                { id: 'ecode', name: 'E-Code' }
+                                { id: 'ecode', name: 'E-Code' },
+                                // Screenshots have their own rate, so only offer them for cards bought that way.
+                                ...(activeCard?.ecodeImageId ? [{ id: 'ecode_image', name: 'E-Code (image)' }] : [])
                             ]}
                             value={selectedType === 'physical' 
                                 ? { id: 'physical', name: 'Physical Card' } 
                                 : selectedType === 'ecode' 
                                     ? { id: 'ecode', name: 'E-Code' }
-                                    : null
+                                    : selectedType === 'ecode_image'
+                                        ? { id: 'ecode_image', name: 'E-Code (image)' }
+                                        : null
                             }
-                            onChange={(opt) => setSelectedType(opt.id as 'physical' | 'ecode')}
+                            onChange={(opt) => setSelectedType(opt.id as 'physical' | 'ecode' | 'ecode_image')}
                             placeholder="Select Type"
                           />
                           </div>
@@ -472,7 +479,7 @@ export default function TradePage() {
                           </div>
                       ) : (
                           <div>
-                              <label className="block text-sm font-medium text-gray-500 mb-1">Upload Card Images</label>
+                              <label className="block text-sm font-medium text-gray-500 mb-1">{selectedType === 'ecode_image' ? 'Upload E-Code Screenshot' : 'Upload Card Images'}</label>
                               <label
                                   htmlFor="file-upload"
                                   onDragOver={handleDragOver}
