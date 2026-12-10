@@ -1,7 +1,7 @@
 'use client';
 
 import Flag, { regionName } from "@/components/Flag";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchRates, type Category } from '@/lib/ratesService';
@@ -124,6 +124,8 @@ export default function TradePage() {
   // -- Submission State --
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState('');
+  // Set synchronously so a double click can't fire two requests before React re-renders; stays set once the trade is created.
+  const sendingRef = useRef(false);
   const [error, setError] = useState('');
 
   // -- Helpers --
@@ -306,7 +308,7 @@ export default function TradePage() {
 
   // -- Submit Handler --
   const handleSubmit = async () => {
-      if (!isValid || !activeCard) return;
+      if (!isValid || !activeCard || sendingRef.current) return;
       
       const token = localStorage.getItem('access_token');
       if (!token) {
@@ -338,6 +340,7 @@ export default function TradePage() {
           payload.attachments = attachments;
       }
 
+      sendingRef.current = true;
       setSubmitting(true);
       setError('');
       setSuccess('');
@@ -348,12 +351,14 @@ export default function TradePage() {
           toast.success("Payout initiated successfully!", { id: loadingToast });
           setSuccess("Payout initiated successfully! Check your history.");
           setTimeout(() => router.push('/dashboard/history'), 2000);
+          return; // stay locked while redirecting: the trade exists, a second click would create a duplicate
       } catch (err: any) {
+          sendingRef.current = false;
           const msg = err.message || 'Failed to initiate payout.';
           setError(msg);
           toast.error(msg, { id: loadingToast });
       } finally {
-          setSubmitting(false);
+          if (!sendingRef.current) setSubmitting(false);
       }
   };
 
@@ -727,7 +732,7 @@ export default function TradePage() {
 
                   <button 
                     onClick={handleSubmit} 
-                    disabled={!isValid || submitting}
+                    disabled={!isValid || submitting || !!success}
                     className="w-full py-3 bg-white text-gray-900 font-bold rounded-xl hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                   >
                       {submitting ? <ArrowPathIcon className="w-5 h-5 animate-spin" /> : <PaperAirplaneIcon className="w-5 h-5 -rotate-45" />}

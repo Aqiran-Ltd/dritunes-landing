@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { ArrowPathIcon, PencilSquareIcon, PhotoIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Select } from '@/components/ui/Select';
@@ -58,6 +58,7 @@ export default function ResubmitPanel({ trade, onResubmitted }: Props) {
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const sendingRef = useRef(false);
 
   const keptImages = Array.isArray(trade.attachments) ? trade.attachments.length : 0;
   const used = trade.resubmission_count ?? 0;
@@ -124,7 +125,8 @@ export default function ResubmitPanel({ trade, onResubmitted }: Props) {
 
   const submit = async () => {
     const token = localStorage.getItem('access_token');
-    if (!token || !canSend) return;
+    if (!token || !canSend || sendingRef.current) return;
+    sendingRef.current = true;
     setSubmitting(true);
     setError('');
     try {
@@ -136,13 +138,15 @@ export default function ResubmitPanel({ trade, onResubmitted }: Props) {
         confirm_card_type: 1,
       });
       toast.success('Sent back for review.');
-      onResubmitted();
+      onResubmitted(); // the panel unmounts once the trade reloads; stay locked until then
+      return;
     } catch (err: any) {
+      sendingRef.current = false;
       const msg = err.message || 'Could not resubmit this trade.';
       setError(msg);
       toast.error(msg);
     } finally {
-      setSubmitting(false);
+      if (!sendingRef.current) setSubmitting(false);
     }
   };
 
