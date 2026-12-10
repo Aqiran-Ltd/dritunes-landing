@@ -25,6 +25,8 @@ export interface TradePayload {
   user_payment_details?: Record<string, any>;
   attachments?: File[];
   code?: string | null;
+  /** The customer confirmed the card is what the chosen type says. Sent as 1 so multipart forms pass `boolean`. */
+  confirm_card_type?: 1;
 }
 
 export async function fetchCompanyPaymentMethods(token: string): Promise<PaymentMethod[]> {
@@ -59,6 +61,31 @@ export async function createTrade(token: string, payload: TradePayload) {
     console.error('Create Trade Error:', error);
     throw error;
   }
+}
+
+export interface ResubmitPayload {
+  rate_id?: number;
+  amount?: number;
+  code?: string | null;
+  user_notes?: string;
+  attachments?: File[];
+  confirm_card_type?: 1;
+}
+
+/** Sends a trade an admin returned back for review. New images replace the old ones; a field left out is kept. */
+export async function resubmitTrade(token: string, tradeNumber: string, payload: ResubmitPayload) {
+  const path = `/trades/${encodeURIComponent(tradeNumber)}/resubmit`;
+  const formData = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value === undefined) return;
+    if (key === 'attachments') {
+      (value as File[]).forEach(file => formData.append('attachments[]', file));
+    } else {
+      // An empty string clears the field on the server; null is not sent at all.
+      formData.append(key, value === null ? '' : String(value));
+    }
+  });
+  return api.postForm<{ success: boolean; message: string; data: any }>(path, formData, token);
 }
 
 export interface TradeQueryParams {

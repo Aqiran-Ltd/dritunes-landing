@@ -20,13 +20,16 @@ import {
   BuildingLibraryIcon,
   CheckBadgeIcon,
   XMarkIcon,
-  ArrowPathIcon
+  ArrowPathIcon,
+  PencilSquareIcon
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TradeChatPanel } from '@/components/dashboard/TradeChatPanel';
 import { resolveStorageUrl } from '@/lib/storage';
 import { cardTypeBadgeClasses, cardTypeLabel } from '@/lib/cardType';
+import { statusLabel } from '@/lib/tradeStatus';
+import ResubmitPanel from '@/components/dashboard/ResubmitPanel';
 
 interface TradeDetail {
   id: number;
@@ -41,11 +44,13 @@ interface TradeDetail {
   rate_used: string;
   total_payout: string;
   payment_status: 'pending' | 'paid' | 'failed';
-  trade_status: 'pending' | 'in_progress' | 'approved' | 'rejected' | 'disputed';
+  trade_status: 'pending' | 'in_progress' | 'needs_changes' | 'approved' | 'rejected' | 'disputed';
   withdrawal_preference: 'wallet' | 'direct_payout';
   attachments: string[];
   user_notes: string | null;
   admin_notes: string | null;
+  can_resubmit?: boolean;
+  resubmission_count?: number;
   payment_reference: string | null;
   approved_at: string | null;
   paid_at: string | null;
@@ -80,6 +85,7 @@ export default function TradeDetailPage() {
   const [trade, setTrade] = useState<TradeDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const fetchTrade = async () => {
@@ -137,7 +143,7 @@ export default function TradeDetailPage() {
     };
 
     fetchTrade();
-  }, [id]);
+  }, [id, reloadKey]);
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
@@ -149,6 +155,8 @@ export default function TradeDetailPage() {
         return 'text-red-600 bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900/50';
       case 'disputed':
         return 'text-orange-600 bg-orange-50 dark:bg-orange-900/20 border-orange-100 dark:border-orange-900/50';
+      case 'needs_changes':
+        return 'text-amber-700 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-900/50 dark:text-amber-400';
       case 'in_progress':
         return 'text-blue-600 bg-blue-50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900/50';
       default: 
@@ -166,6 +174,8 @@ export default function TradeDetailPage() {
         return <XCircleIcon className="w-5 h-5" />;
       case 'disputed':
         return <ExclamationCircleIcon className="w-5 h-5" />;
+      case 'needs_changes':
+        return <PencilSquareIcon className="w-5 h-5" />;
       case 'in_progress':
         return <ArrowPathIcon className="w-5 h-5 animate-spin" />;
       default: 
@@ -229,7 +239,7 @@ export default function TradeDetailPage() {
               <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider px-1">Trade Status</span>
               <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl border text-sm font-bold shadow-sm ${getStatusColor(trade.trade_status)}`}>
                  {getStatusIcon(trade.trade_status)}
-                 <span className="capitalize">{trade.trade_status}</span>
+                 <span>{statusLabel(trade.trade_status)}</span>
               </div>
            </div>
            <div className="flex flex-col items-end gap-1">
@@ -245,6 +255,10 @@ export default function TradeDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
          {/* LEFT COLUMN: Main Info */}
          <div className="lg:col-span-2 space-y-8">
+            {trade.trade_status === 'needs_changes' && (
+              <ResubmitPanel trade={trade} onResubmitted={() => setReloadKey(k => k + 1)} />
+            )}
+
             {/* Transaction Timeline / Steps */}
             <div className="bg-white dark:bg-gray-900 rounded-[2.5rem] p-8 shadow-sm border border-gray-100 dark:border-gray-800">
                <h2 className="text-sm font-black text-gray-400 uppercase tracking-[0.2em] mb-8">Transaction Timeline</h2>

@@ -29,10 +29,8 @@ import {
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { parseAmountRule, validateAmount, getHelperText } from '@/lib/validation';
-
-const MAX_TRADE_IMAGES = 10;
-const MAX_TRADE_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB (matches backend max:5120)
-const ALLOWED_TRADE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+import { MAX_TRADE_IMAGES, MAX_TRADE_IMAGE_BYTES, ALLOWED_TRADE_IMAGE_TYPES } from '@/lib/submissionRules';
+import TypeCheck from '@/components/trade/TypeCheck';
 
 export default function TradePage() {
   useAuth();
@@ -65,6 +63,8 @@ export default function TradePage() {
   const [code, setCode] = useState<string>('');
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isDragging, setIsDragging] = useState(false);
+  // The customer confirmed the card is what the chosen type says; asked again whenever the card or type changes.
+  const [typeConfirmed, setTypeConfirmed] = useState(false);
 
   // Payout reference/notes
   const [userNotes, setUserNotes] = useState('');
@@ -118,6 +118,8 @@ export default function TradePage() {
       e.target.value = '';
     }
   };
+
+  useEffect(() => { setTypeConfirmed(false); }, [selectedCardId, selectedType]);
 
   // -- Submission State --
   const [submitting, setSubmitting] = useState(false);
@@ -299,8 +301,8 @@ export default function TradePage() {
       const trimmedCode = code.trim();
       const isCodeValid = selectedType !== 'ecode' || (trimmedCode.length >= 3 && trimmedCode.length <= 500);
       const isAttachmentsValid = (selectedType !== 'physical' && selectedType !== 'ecode_image') || (attachments.length > 0 && attachments.length <= MAX_TRADE_IMAGES);
-      return !!activeCard && !!selectedType && amountCheck.isValid && estimatedPayout > 0 && !isNaN(amt) && amt >= 0.01 && amt <= 100000 && isWithdrawalValid && isCodeValid && isAttachmentsValid;
-  }, [activeCard, selectedType, amountCheck.isValid, estimatedPayout, amount, code, attachments, withdrawalPreference, selectedUserMethodId]);
+      return !!activeCard && !!selectedType && amountCheck.isValid && estimatedPayout > 0 && !isNaN(amt) && amt >= 0.01 && amt <= 100000 && isWithdrawalValid && isCodeValid && isAttachmentsValid && typeConfirmed;
+  }, [activeCard, selectedType, typeConfirmed, amountCheck.isValid, estimatedPayout, amount, code, attachments, withdrawalPreference, selectedUserMethodId]);
 
   // -- Submit Handler --
   const handleSubmit = async () => {
@@ -321,6 +323,7 @@ export default function TradePage() {
           denomination: activeCard.amount,
           withdrawal_preference: withdrawalPreference,
           code: selectedType === 'ecode' ? code.trim() : null,
+          confirm_card_type: 1,
       };
 
       if (withdrawalPreference === 'direct_payout') {
@@ -549,6 +552,18 @@ export default function TradePage() {
                                   </div>
                               </label>
                           </div>
+                      )}
+
+                      {activeCard && selectedType && (
+                          <TypeCheck
+                              type={selectedType}
+                              brand={activeCard.productName || selectedCatName}
+                              region={activeCard.region}
+                              code={code}
+                              imageCount={attachments.length}
+                              confirmed={typeConfirmed}
+                              onConfirmedChange={setTypeConfirmed}
+                          />
                       )}
                   </div>
               </div>
