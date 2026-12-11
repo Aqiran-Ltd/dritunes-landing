@@ -43,7 +43,8 @@ export function getRateLimitTier(path: string, method: string): { bucket: string
   ) {
     return { bucket: 'strict', config: RATE_LIMIT_TIERS.strict };
   }
-  if (cleanPath.startsWith('auth/')) {
+  // Backend throttles the public code check like auth (10/min per IP)
+  if (cleanPath.startsWith('auth/') || cleanPath === 'referrals/check') {
     return { bucket: 'auth', config: RATE_LIMIT_TIERS.auth };
   }
   if (cleanPath === 'audit/log') {
@@ -241,6 +242,16 @@ const ALLOWED_API_ROUTES: Array<{ pattern: RegExp; methods: string[] }> = [
   {
     pattern: /^wallet\/withdraw$/,
     methods: ['POST'],
+  },
+  // Referral programme (ReferralController)
+  {
+    pattern: /^(referrals|referrals\/check|leaderboard)$/,
+    methods: ['GET'],
+  },
+  // Leaderboard: opt out of (or back into) the public boards
+  {
+    pattern: /^leaderboard\/visibility$/,
+    methods: ['GET', 'POST'],
   },
   // Gift cards & rates
   {
@@ -800,6 +811,12 @@ export function validateEndpointBody(
         ? sanitized.cf_turnstile_token
         : '';
 
+    // Optional referral or promo code: AuthController accepts 20 letters or digits.
+    const referral_code = typeof sanitized.referral_code === 'string' ? sanitized.referral_code.trim() : '';
+    if (referral_code && !/^[A-Za-z0-9]{1,20}$/.test(referral_code)) {
+      return { valid: false, message: 'This referral or promo code is not valid.' };
+    }
+
     if (!name || name.length < 2) {
       return { valid: false, message: 'Please provide a valid full name.' };
     }
@@ -825,6 +842,7 @@ export function validateEndpointBody(
         country,
         password,
         password_confirmation,
+        ...(referral_code ? { referral_code } : {}),
         ...(cf_turnstile_token ? { cf_turnstile_token } : {}),
       },
     };

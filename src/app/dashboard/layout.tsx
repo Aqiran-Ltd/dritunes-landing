@@ -15,7 +15,9 @@ import {
   XMarkIcon,
   ShieldCheckIcon,
   ClockIcon,
-  Cog6ToothIcon
+  Cog6ToothIcon,
+  GiftIcon,
+  TrophyIcon
 } from '@heroicons/react/24/outline';
 import BrandLogo from "@/components/BrandLogo";
 import TopBar from '@/components/dashboard/TopBar';
@@ -27,6 +29,8 @@ const navigation = [
   { name: 'History', href: '/dashboard/history', icon: ClockIcon },
   { name: 'Rates', href: '/dashboard/rates', icon: CurrencyDollarIcon },
   { name: 'Wallet', href: '/dashboard/wallet', icon: WalletIcon },
+  { name: 'Refer & Earn', href: '/dashboard/referrals', icon: GiftIcon },
+  { name: 'Leaderboard', href: '/dashboard/leaderboard', icon: TrophyIcon },
   { name: 'Settings', href: '/dashboard/settings/notifications', icon: Cog6ToothIcon },
   { name: 'Profile', href: '/dashboard/profile', icon: UserCircleIcon },
 ];

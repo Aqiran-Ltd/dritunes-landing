@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { UserIcon, EnvelopeIcon, PhoneIcon, GlobeAltIcon, LockClosedIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
+import { UserIcon, EnvelopeIcon, PhoneIcon, GlobeAltIcon, LockClosedIcon, ArrowRightIcon, TicketIcon, CheckBadgeIcon } from '@heroicons/react/24/outline';
+import { checkReferralCode, clearReferralCode, readReferralCode, rememberReferralCode, type CodeCheck } from '@/lib/referralService';
 import GuestGuard from '@/components/auth/GuestGuard';
 import { toast } from 'react-hot-toast';
 import Turnstile, { TURNSTILE_SITE_KEY } from '@/components/auth/Turnstile';
@@ -19,15 +20,44 @@ export default function RegisterPage() {
     country: '',
     password: '',
     password_confirmation: '',
+    referral_code: '',
   });
+  // The answer is tagged with the code it was for, so a stale answer is never shown against newer input.
+  const [checked, setChecked] = useState<{ code: string; result: CodeCheck | null } | null>(null);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
 
+  // A friend's link (?ref=CODE) pre-fills the field and is remembered in case they browse around first.
+  useEffect(() => {
+    rememberReferralCode(new URLSearchParams(window.location.search).get('ref'));
+    const saved = readReferralCode();
+    // Browser storage only exists after hydration, so this one-time read cannot be the initial state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved) setFormData((f) => ({ ...f, referral_code: saved }));
+  }, []);
+
+  // Confirm the code while the customer is still filling in the form, not after the OTP round trip.
+  const typedCode = formData.referral_code.trim();
+  const codeLooksRight = /^[A-Za-z0-9]{3,20}$/.test(typedCode);
+  useEffect(() => {
+    if (!codeLooksRight) return;
+    let stale = false;
+    const t = setTimeout(async () => {
+      const result = await checkReferralCode(typedCode);
+      if (!stale) setChecked({ code: typedCode, result });
+    }, 450);
+    return () => { stale = true; clearTimeout(t); };
+  }, [typedCode, codeLooksRight]);
+
+  const codeCheck = codeLooksRight && checked?.code === typedCode ? checked.result : null;
+  const checkingCode = codeLooksRight && checked?.code !== typedCode;
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const value = e.target.name === 'referral_code' ? e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : e.target.value;
+    setFormData({ ...formData, [e.target.name]: value });
     // Clear error for this field
     if (fieldErrors[e.target.name]) {
         const newErrors = { ...fieldErrors };
@@ -98,7 +128,16 @@ export default function RegisterPage() {
 
     const loadingToast = toast.loading('Sending verification codes...');
     try {
-      await register({ ...formData, name: trimmedName, email: formData.email.trim(), phone_number: normalizedPhone, cf_turnstile_token: captchaToken });
+      const { referral_code, ...rest } = formData;
+      await register({
+        ...rest,
+        ...(referral_code.trim() ? { referral_code: referral_code.trim() } : {}),
+        name: trimmedName,
+        email: formData.email.trim(),
+        phone_number: normalizedPhone,
+        cf_turnstile_token: captchaToken,
+      });
+      clearReferralCode();
       toast.success('Codes sent to your email and phone', { id: loadingToast });
     } catch (err: any) {
       const msg = err.message || 'Failed to register';
@@ -254,6 +293,36 @@ export default function RegisterPage() {
             icon={<LockClosedIcon className="w-5 h-5" />}
             required
         />
+
+        <div className="space-y-2">
+            <Input
+                name="referral_code"
+                label="Referral or promo code (optional)"
+                placeholder="e.g. K7M2XQ4P"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={20}
+                value={formData.referral_code}
+                onChange={handleChange}
+                icon={<TicketIcon className="w-5 h-5" />}
+                error={fieldErrors.referral_code?.[0] ?? (codeCheck && !codeCheck.valid ? 'This referral or promo code is not valid.' : undefined)}
+            />
+            <div aria-live="polite">
+              {checkingCode && <p className="text-xs text-gray-400 ml-1">Checking code…</p>}
+              {!checkingCode && codeCheck?.valid && (
+                <div className="flex items-start gap-3 rounded-xl border border-gold-500/40 bg-gold-50 dark:bg-gold-500/10 px-4 py-3 animate-slide-in-up">
+                  <CheckBadgeIcon className="w-5 h-5 mt-0.5 shrink-0 text-gold-700 dark:text-gold-400" />
+                  <p className="text-sm text-gray-800 dark:text-gray-100">
+                    You&apos;re joining through <span className="font-bold">{codeCheck.label || codeCheck.referrer}</span>
+                    {codeCheck.welcome_bonus > 0 && (
+                      <> — a <span className="font-bold text-gold-700 dark:text-gold-400">₵{codeCheck.welcome_bonus.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span> welcome bonus is credited to your wallet after your first paid trade.</>
+                    )}
+                  </p>
+                </div>
+              )}
+            </div>
+        </div>
 
         <Turnstile onToken={setCaptchaToken} resetSignal={captchaReset} />
 

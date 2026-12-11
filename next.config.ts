@@ -64,6 +64,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // The backend builds share links as /register?ref=CODE; the sign-up screen lives under /auth.
+    return [{ source: '/register', destination: '/auth/register', permanent: false }];
+  },
   async headers() {
     // The buyer portal handles access tokens and commercially sensitive quotes:
     // never cache, never index, never leak the URL via Referer.
