@@ -2,7 +2,6 @@ import { api } from './api';
 
 export type BoardKind = 'referrers' | 'traders';
 export type BoardPeriod = 'week' | 'month' | 'all';
-export type BoardCountry = 'Ghana' | 'Nigeria';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -22,11 +21,10 @@ export interface Leaderboard {
 
 export async function fetchLeaderboard(
   token: string,
-  params: { board: BoardKind; period: BoardPeriod; country?: BoardCountry },
+  params: { board: BoardKind; period: BoardPeriod },
 ): Promise<Leaderboard | null> {
   try {
     const q = new URLSearchParams({ board: params.board, period: params.period });
-    if (params.country) q.set('country', params.country);
     const res = await api.get<{ data: Leaderboard }>(`/leaderboard?${q.toString()}`, token);
     return res.data ?? null;
   } catch {

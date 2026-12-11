@@ -4,12 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Switch } from '@headlessui/react';
 import { toast } from 'react-hot-toast';
-import { useAuth } from '@/contexts/AuthContext';
 import LeaderboardPanel from '@/components/leaderboard/LeaderboardPanel';
 import { fetchLeaderboardHidden, setLeaderboardHidden } from '@/lib/leaderboardService';
 
 export default function LeaderboardPage() {
-  const { user } = useAuth();
   const [hidden, setHidden] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   // The panel reloads when this changes, so the board reflects the choice at once.
@@ -42,7 +40,7 @@ export default function LeaderboardPage() {
         <p className="mt-1 text-gray-500 dark:text-gray-400">Who is cashing out the most. Only paid trades count, and names are shortened.</p>
       </div>
 
-      <LeaderboardPanel key={boardVersion} defaultCountry={user?.country} showTitle={false} />
+      <LeaderboardPanel key={boardVersion} showTitle={false} />
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-gray-100 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 sm:p-6">
         <div className="min-w-0 flex-1">

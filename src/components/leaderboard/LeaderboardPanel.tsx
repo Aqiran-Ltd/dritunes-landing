@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrophyIcon } from '@heroicons/react/24/outline';
-import Flag from '@/components/Flag';
-import { fetchLeaderboard, type BoardCountry, type BoardKind, type BoardPeriod, type Leaderboard, type LeaderboardEntry } from '@/lib/leaderboardService';
+import { fetchLeaderboard, type BoardKind, type BoardPeriod, type Leaderboard, type LeaderboardEntry } from '@/lib/leaderboardService';
 
 // Traders come first: that is the board most customers care about. Referrers is the second tab.
 const KINDS: { id: BoardKind; label: string }[] = [
@@ -16,12 +15,6 @@ const PERIODS: { id: BoardPeriod; label: string }[] = [
   { id: 'month', label: 'This month' },
   { id: 'all', label: 'All time' },
 ];
-const COUNTRIES: { id: BoardCountry; code: string }[] = [
-  { id: 'Ghana', code: 'GH' },
-  { id: 'Nigeria', code: 'NG' },
-];
-const SYMBOL: Record<BoardCountry, string> = { Ghana: '₵', Nigeria: '₦' };
-
 function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string;
   value: T;
@@ -78,12 +71,11 @@ function Podium({ top, show, unit }: { top: LeaderboardEntry[]; show: (v: number
 
 const MEDAL = ['bg-gold-500 text-ink', 'bg-gray-300 text-ink', 'bg-orange-300 text-ink'];
 
-export default function LeaderboardPanel({ defaultCountry, showTitle = true }: { defaultCountry?: string; showTitle?: boolean }) {
+export default function LeaderboardPanel({ showTitle = true }: { showTitle?: boolean }) {
   const [kind, setKind] = useState<BoardKind>('traders');
   const [period, setPeriod] = useState<BoardPeriod>('month');
-  const [country, setCountry] = useState<BoardCountry>(defaultCountry === 'Nigeria' ? 'Nigeria' : 'Ghana');
   const [loaded, setLoaded] = useState<{ key: string; data: Leaderboard | null } | null>(null);
-  const key = `${kind}|${period}|${country}`;
+  const key = `${kind}|${period}`;
   // Still fetching whenever what is on screen belongs to a different selection.
   const loading = loaded?.key !== key;
   const data = loaded?.data ?? null;
@@ -93,19 +85,19 @@ export default function LeaderboardPanel({ defaultCountry, showTitle = true }: {
     const token = localStorage.getItem('access_token');
     if (!token) return;
     let stale = false;
-    // Payout boards must share one currency, so the country always applies.
-    fetchLeaderboard(token, { board: kind, period, country }).then((res) => {
+    // The backend ranks Ghana, so every figure shares one currency (₵).
+    fetchLeaderboard(token, { board: kind, period }).then((res) => {
       if (stale) return;
       setLoaded({ key, data: res });
     });
     return () => { stale = true; };
-  }, [kind, period, country, key]);
+  }, [kind, period, key]);
 
   if (data && !data.enabled) return null;
 
   const entries = data?.entries ?? [];
   const youInList = entries.some((e) => e.is_you);
-  const show = (value: number) => (kind === 'traders' ? `${SYMBOL[country]}${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : `${value}`);
+  const show = (value: number) => (kind === 'traders' ? `₵${value.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : `${value}`);
   const unit = kind === 'traders' ? 'cashed out' : 'friends traded';
   const detail = (trades: number) => `${trades} ${trades === 1 ? 'trade' : 'trades'}`;
 
@@ -121,12 +113,6 @@ export default function LeaderboardPanel({ defaultCountry, showTitle = true }: {
       <div className="flex flex-wrap gap-3">
         <Segmented label="Ranking" value={kind} options={KINDS} onChange={setKind} />
         <Segmented label="Period" value={period} options={PERIODS} onChange={setPeriod} />
-        <Segmented
-          label="Country"
-          value={country}
-          options={COUNTRIES.map((c) => ({ id: c.id, label: <span className="inline-flex items-center gap-1.5"><Flag code={c.code} />{c.id}</span> }))}
-          onChange={setCountry}
-        />
       </div>
 
       <div className="mt-6 min-h-48" aria-live="polite" aria-busy={loading}>
