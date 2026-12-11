@@ -22,6 +22,9 @@ const RATE_LIMIT_TIERS: Record<string, RateLimitConfig> = {
   strict: { windowMs: 60_000, maxRequests: 5 },
   // Matches backend `throttle:auth` (10 req/min per IP on auth endpoints)
   auth: { windowMs: 60_000, maxRequests: 10 },
+  // Sign-up code check: its own bucket so typing a code never spends the login/register allowance above.
+  // Matches backend `throttle:referral-check` (20 req/min per IP)
+  refcheck: { windowMs: 60_000, maxRequests: 20 },
   // Moderate limit for client-side audit logging
   audit: { windowMs: 60_000, maxRequests: 25 },
   // Buyer portal (token-authenticated); tighter than backend `throttle:60,1`
@@ -43,8 +46,10 @@ export function getRateLimitTier(path: string, method: string): { bucket: string
   ) {
     return { bucket: 'strict', config: RATE_LIMIT_TIERS.strict };
   }
-  // Backend throttles the public code check like auth (10/min per IP)
-  if (cleanPath.startsWith('auth/') || cleanPath === 'referrals/check') {
+  if (cleanPath === 'referrals/check') {
+    return { bucket: 'refcheck', config: RATE_LIMIT_TIERS.refcheck };
+  }
+  if (cleanPath.startsWith('auth/')) {
     return { bucket: 'auth', config: RATE_LIMIT_TIERS.auth };
   }
   if (cleanPath === 'audit/log') {

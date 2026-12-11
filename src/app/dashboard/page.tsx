@@ -13,6 +13,7 @@ import {
 import { api } from '@/lib/api';
 import RatesTicker from '@/components/dashboard/RatesTicker';
 import QuickActions from '@/components/dashboard/QuickActions';
+import ReferralTeaser from '@/components/dashboard/ReferralTeaser';
 import TrendsSummaryCards from '@/components/dashboard/TrendsSummaryCards';
 import VolumeChart from '@/components/dashboard/VolumeChart';
 import AssetDistributionChart from '@/components/dashboard/AssetDistributionChart';
@@ -98,6 +99,8 @@ export default function DashboardPage() {
              </div>
          </div>
       </div>
+
+      <ReferralTeaser />
 
       {/* Live Rates */}
       <RatesTicker />

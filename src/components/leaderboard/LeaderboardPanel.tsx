@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { TrophyIcon } from '@heroicons/react/24/outline';
 import { fetchLeaderboard, type BoardKind, type BoardPeriod, type Leaderboard, type LeaderboardEntry } from '@/lib/leaderboardService';
@@ -71,10 +71,13 @@ function Podium({ top, show, unit }: { top: LeaderboardEntry[]; show: (v: number
 
 const MEDAL = ['bg-gold-500 text-ink', 'bg-gray-300 text-ink', 'bg-orange-300 text-ink'];
 
-export default function LeaderboardPanel({ showTitle = true }: { showTitle?: boolean }) {
+export default function LeaderboardPanel({ showTitle = true, onLoaded }: { showTitle?: boolean; onLoaded?: (data: Leaderboard) => void }) {
   const [kind, setKind] = useState<BoardKind>('traders');
   const [period, setPeriod] = useState<BoardPeriod>('month');
   const [loaded, setLoaded] = useState<{ key: string; data: Leaderboard | null } | null>(null);
+  // Held in a ref: the parent's callback changing must not refetch the board.
+  const onLoadedRef = useRef(onLoaded);
+  useEffect(() => { onLoadedRef.current = onLoaded; });
   const key = `${kind}|${period}`;
   // Still fetching whenever what is on screen belongs to a different selection.
   const loading = loaded?.key !== key;
@@ -89,6 +92,7 @@ export default function LeaderboardPanel({ showTitle = true }: { showTitle?: boo
     fetchLeaderboard(token, { board: kind, period }).then((res) => {
       if (stale) return;
       setLoaded({ key, data: res });
+      if (res) onLoadedRef.current?.(res);
     });
     return () => { stale = true; };
   }, [kind, period, key]);

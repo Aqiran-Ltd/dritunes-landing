@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 import { ArrowRightIcon, GiftIcon, TrophyIcon } from '@heroicons/react/24/outline';
 import { fetchReferralOverview, type ReferralOverview } from '@/lib/referralService';
 import CodeTicket from '@/components/referrals/CodeTicket';
@@ -11,15 +12,33 @@ import { EarningsTiles, Friends, RecentEarnings } from '@/components/referrals/F
 export default function ReferralsPage() {
   const [data, setData] = useState<ReferralOverview | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [friends, setFriends] = useState<ReferralOverview['referrals']>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     if (!token) return;
     fetchReferralOverview(token).then((res) => {
       setData(res);
+      setFriends(res?.referrals ?? []);
       setState(res ? 'ready' : 'error');
     });
   }, []);
+
+  const loadMore = async () => {
+    const token = localStorage.getItem('access_token');
+    if (!token || !data || loadingMore) return;
+    setLoadingMore(true);
+    const next = await fetchReferralOverview(token, data.page + 1);
+    setLoadingMore(false);
+    if (!next) {
+      toast.error('Could not load more friends. Please try again.');
+      return;
+    }
+    setFriends((prev) => [...prev, ...next.referrals]);
+    // Earnings and tier come back fresh with every page; keep them current too.
+    setData(next);
+  };
 
   return (
     <div className="space-y-6 pb-10 animate-slide-in-up">
@@ -58,7 +77,7 @@ export default function ReferralsPage() {
               <TierProgress tier={data.tier} />
               <RecentEarnings rows={data.recent_earnings} />
             </div>
-            <Friends friends={data.referrals} />
+            <Friends friends={friends} total={data.total_referred} hasMore={data.has_more} loadingMore={loadingMore} onLoadMore={loadMore} />
           </div>
         </>
       )}

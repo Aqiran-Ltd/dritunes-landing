@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,9 @@ export default function RegisterPage() {
     password_confirmation: '',
     referral_code: '',
   });
+  // The code to look up. Set when the field loses focus or arrives from a link, never per keystroke:
+  // the backend counts misses against the caller's IP, and half-typed codes are all misses.
+  const [toCheck, setToCheck] = useState('');
   // The answer is tagged with the code it was for, so a stale answer is never shown against newer input.
   const [checked, setChecked] = useState<{ code: string; result: CodeCheck | null } | null>(null);
   const [error, setError] = useState('');
@@ -35,25 +38,38 @@ export default function RegisterPage() {
     rememberReferralCode(new URLSearchParams(window.location.search).get('ref'));
     const saved = readReferralCode();
     // Browser storage only exists after hydration, so this one-time read cannot be the initial state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved) setFormData((f) => ({ ...f, referral_code: saved }));
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (saved) {
+      setFormData((f) => ({ ...f, referral_code: saved }));
+      setToCheck(saved);
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
-  // Confirm the code while the customer is still filling in the form, not after the OTP round trip.
   const typedCode = formData.referral_code.trim();
   const codeLooksRight = /^[A-Za-z0-9]{3,20}$/.test(typedCode);
+  // Answers already received this visit, so retyping or re-focusing never costs another request.
+  const answers = useRef(new Map<string, CodeCheck | null>());
   useEffect(() => {
-    if (!codeLooksRight) return;
+    if (!/^[A-Za-z0-9]{3,20}$/.test(toCheck)) return;
     let stale = false;
-    const t = setTimeout(async () => {
-      const result = await checkReferralCode(typedCode);
-      if (!stale) setChecked({ code: typedCode, result });
-    }, 450);
-    return () => { stale = true; clearTimeout(t); };
-  }, [typedCode, codeLooksRight]);
+    (async () => {
+      let result: CodeCheck | null;
+      if (answers.current.has(toCheck)) {
+        result = answers.current.get(toCheck) ?? null;
+      } else {
+        result = await checkReferralCode(toCheck);
+        // A failed lookup (null) is not cached, so a network blip can be retried.
+        if (result) answers.current.set(toCheck, result);
+      }
+      if (!stale) setChecked({ code: toCheck, result });
+    })();
+    return () => { stale = true; };
+  }, [toCheck]);
 
+  // Only an answer for exactly what is in the field is shown; editing the code hides the old answer.
   const codeCheck = codeLooksRight && checked?.code === typedCode ? checked.result : null;
-  const checkingCode = codeLooksRight && checked?.code !== typedCode;
+  const checkingCode = codeLooksRight && toCheck === typedCode && checked?.code !== typedCode;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value = e.target.name === 'referral_code' ? e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : e.target.value;
@@ -305,6 +321,7 @@ export default function RegisterPage() {
                 maxLength={20}
                 value={formData.referral_code}
                 onChange={handleChange}
+                onBlur={() => setToCheck(typedCode)}
                 icon={<TicketIcon className="w-5 h-5" />}
                 error={fieldErrors.referral_code?.[0] ?? (codeCheck && !codeCheck.valid ? 'This referral or promo code is not valid.' : undefined)}
             />

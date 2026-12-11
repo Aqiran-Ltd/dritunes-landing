@@ -13,6 +13,7 @@ import {
   ExclamationTriangleIcon,
   InformationCircleIcon,
   WalletIcon,
+  UserPlusIcon,
   ChatBubbleLeftRightIcon,
   ArrowRightIcon
 } from '@heroicons/react/24/outline';
@@ -150,7 +151,11 @@ export default function NotificationsDropdown() {
       return;
     }
 
-    if (type === 'transaction_update' || icon === 'payments') {
+    // A friend's first trade is news about the programme; money that reached the wallet goes to the wallet.
+    if (type === 'referral_update' && notification.data.kind === 'friend_first_trade') {
+      router.push('/dashboard/referrals');
+      setIsOpen(false);
+    } else if (type === 'transaction_update' || icon === 'payments') {
       router.push(`/dashboard/wallet`);
       setIsOpen(false);
     } else if (
@@ -186,6 +191,7 @@ export default function NotificationsDropdown() {
     if (iconType === 'warning') Icon = ExclamationTriangleIcon;
     if (iconType === 'payments') Icon = WalletIcon;
     if (iconType === 'chat') Icon = ChatBubbleLeftRightIcon;
+    if (iconType === 'person_add') Icon = UserPlusIcon;
 
     return { Icon, ColorClass };
   };
@@ -257,6 +263,7 @@ export default function NotificationsDropdown() {
                                       notification.data.category === 'chat' ||
                                       !!notification.data.trade_number ||
                                       notification.data.icon === 'payments' ||
+                                      notification.data.type === 'referral_update' ||
                                       !!notification.data.action_url;
                     
                     return (

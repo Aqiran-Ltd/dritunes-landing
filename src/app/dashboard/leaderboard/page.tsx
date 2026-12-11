@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { Switch } from '@headlessui/react';
 import { toast } from 'react-hot-toast';
 import LeaderboardPanel from '@/components/leaderboard/LeaderboardPanel';
-import { fetchLeaderboardHidden, setLeaderboardHidden } from '@/lib/leaderboardService';
+import { setLeaderboardHidden, type Leaderboard } from '@/lib/leaderboardService';
 
 export default function LeaderboardPage() {
   const [hidden, setHidden] = useState<boolean | null>(null);
@@ -13,10 +13,8 @@ export default function LeaderboardPage() {
   // The panel reloads when this changes, so the board reflects the choice at once.
   const [boardVersion, setBoardVersion] = useState(0);
 
-  useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (token) fetchLeaderboardHidden(token).then(setHidden);
-  }, []);
+  // The board response says whether this customer is hidden, so no separate request is needed.
+  const onLoaded = (data: Leaderboard) => setHidden(data.enabled ? !!data.hidden : null);
 
   const toggle = async (show: boolean) => {
     const token = localStorage.getItem('access_token');
@@ -40,7 +38,7 @@ export default function LeaderboardPage() {
         <p className="mt-1 text-gray-500 dark:text-gray-400">Who is cashing out the most. Only paid trades count, and names are shortened.</p>
       </div>
 
-      <LeaderboardPanel key={boardVersion} showTitle={false} />
+      <LeaderboardPanel key={boardVersion} showTitle={false} onLoaded={onLoaded} />
 
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-gray-100 bg-white p-5 dark:border-gray-800 dark:bg-gray-900 sm:p-6">
         <div className="min-w-0 flex-1">

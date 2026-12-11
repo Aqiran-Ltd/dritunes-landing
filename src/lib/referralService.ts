@@ -9,7 +9,8 @@ export interface ReferralTier {
 export interface ReferralEarningRow {
   type: 'commission' | 'first_trade_bonus' | 'welcome_bonus';
   amount: string;
-  status: 'pending' | 'held' | 'released';
+  // 'reversed': staff took a paid earning back out of the wallet.
+  status: 'pending' | 'held' | 'released' | 'reversed';
   release_at: string | null;
   released_at: string | null;
   created_at: string;
@@ -26,6 +27,10 @@ export interface ReferralOverview {
     next: ReferralTier | null;
   };
   earnings: { released: number; pending: number };
+  /** Everyone who joined with the code; `referrals` holds one page of them, newest first. */
+  total_referred: number;
+  has_more: boolean;
+  page: number;
   referrals: { name: string; joined_at: string; has_traded: boolean }[];
   recent_earnings: ReferralEarningRow[];
 }
@@ -37,9 +42,9 @@ export interface CodeCheck {
   welcome_bonus: number;
 }
 
-export async function fetchReferralOverview(token: string): Promise<ReferralOverview | null> {
+export async function fetchReferralOverview(token: string, page = 1): Promise<ReferralOverview | null> {
   try {
-    const res = await api.get<{ data: ReferralOverview }>('/referrals', token);
+    const res = await api.get<{ data: ReferralOverview }>(page > 1 ? `/referrals?page=${page}` : '/referrals', token);
     return res.data ?? null;
   } catch {
     return null;
