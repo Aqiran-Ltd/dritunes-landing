@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
+import { useSettings } from '@/contexts/SettingsContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import Link from 'next/link';
@@ -19,10 +20,17 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'react-hot-toast';
 
+function normalizedPhoneDiffers(phone: string, saved?: string) {
+    return phone.replace(/[\s()-]/g, '').trim() !== (saved || '');
+}
+
 function ProfileForm({ user }: { user: any }) {
     const { updateUser } = useAuth();
+    const { settings } = useSettings();
+    const [currentPassword, setCurrentPassword] = useState('');
     const [name, setName] = useState(user.name);
     const [phone, setPhone] = useState(user.phone_number || '');
+    const [email, setEmail] = useState(user.email || '');
     const [country, setCountry] = useState(user.country || '');
     const [dob, setDob] = useState(user.date_of_birth || '');
     const [address, setAddress] = useState(user.address || '');
@@ -80,7 +88,22 @@ function ProfileForm({ user }: { user: any }) {
             }
         }
 
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 255) {
+            const msg = 'Enter a valid email address.';
+            toast.error(msg);
+            setMessage(msg);
+            return;
+        }
         const phoneChanged = normalizedPhone !== (user.phone_number || '');
+        const emailChanged = normalizedEmail !== String(user.email || '').toLowerCase();
+        const needsPassword = (phoneChanged || emailChanged) && !!settings?.profile_require_password && user.has_password !== false;
+        if (needsPassword && !currentPassword) {
+            const msg = 'Enter your current password to change your phone number or email.';
+            toast.error(msg);
+            setMessage(msg);
+            return;
+        }
         const loadingToast = toast.loading('Updating profile...');
         setIsLoading(true);
         try {
@@ -88,6 +111,8 @@ function ProfileForm({ user }: { user: any }) {
             const formData = new FormData();
             formData.append('name', name.trim());
             if (normalizedPhone) formData.append('phone_number', normalizedPhone);
+            if (emailChanged) formData.append('email', normalizedEmail);
+            if (needsPassword) formData.append('current_password', currentPassword);
             if (country) formData.append('country', country);
             if (dob) formData.append('date_of_birth', dob);
             if (address) formData.append('address', address.trim());
@@ -109,10 +134,14 @@ function ProfileForm({ user }: { user: any }) {
                  if (updatedUser && updatedUser.id) {
                      updateUser(updatedUser);
                      setPhone(updatedUser.phone_number || normalizedPhone);
+                     setEmail(updatedUser.email || normalizedEmail);
+                     setCurrentPassword('');
                  }
                  
                  const successMsg =
-                     phoneChanged && updatedUser?.phone_verified_at === null
+                     emailChanged && updatedUser?.email_verified_at === null
+                         ? 'Profile updated! We sent a code to your new email to verify it.'
+                     : phoneChanged && updatedUser?.phone_verified_at === null
                          ? 'Profile updated! Please verify your new phone number.'
                          : data.message || 'Profile updated successfully!';
                  toast.success(successMsg, { id: loadingToast });
@@ -208,9 +237,16 @@ function ProfileForm({ user }: { user: any }) {
                 </div>
             </div>
             
+            {settings?.profile_require_password && user.has_password !== false && (normalizedPhoneDiffers(phone, user.phone_number) || email.trim().toLowerCase() !== String(user.email || '').toLowerCase()) && (
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Current Password</label>
+                    <Input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} placeholder="Confirm your password to change your phone or email" />
+                </div>
+            )}
+
             <div>
                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
-                 <Input value={user.email} disabled className="bg-gray-50 dark:bg-gray-800 opacity-70 cursor-not-allowed" />
+                 <Input type="email" inputMode="email" autoComplete="email" value={email} maxLength={255} onChange={(e) => setEmail(e.target.value)} required />
             </div>
             
              {message && (

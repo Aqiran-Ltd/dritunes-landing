@@ -10,6 +10,8 @@ interface Settings {
   maintenance_message: string;
   /** Backend asks for the account password on payout-account changes and withdrawals. */
   payout_require_password: boolean;
+  /** Backend asks for the account password when the phone number is changed on the profile. */
+  profile_require_password: boolean;
   /** Hours a new/changed payout account is held before it can receive a withdrawal (0 = no hold). */
   payout_cooldown_hours: number;
   /** Withdrawals need a verified email or phone. */
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maintenance_mode: false,
   maintenance_message: 'The system is currently undergoing maintenance. Please check back later.',
   payout_require_password: false,
+  profile_require_password: false,
   payout_cooldown_hours: 24,
   payout_require_verified_contact: true,
 };
