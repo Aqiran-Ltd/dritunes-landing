@@ -8,7 +8,8 @@ import TypeCheck from '@/components/trade/TypeCheck';
 import { fetchRates, type GiftCard } from '@/lib/ratesService';
 import { resubmitTrade } from '@/lib/tradeService';
 import { cardTypeKey, cardTypeLabel, type CardTypeKey } from '@/lib/cardType';
-import { parseAmountRule, validateAmount, getHelperText } from '@/lib/validation';
+import { parseAmountRule, validateAmount, getHelperText, cardCount } from '@/lib/validation';
+import CardTally from '@/components/trade/CardTally';
 import {
   ALLOWED_TRADE_IMAGE_TYPES,
   MAX_CODE_LENGTH,
@@ -100,11 +101,11 @@ export default function ResubmitPanel({ trade, onResubmitted }: Props) {
 
   const amountCheck = useMemo(() => {
     const amt = parseFloat(amount);
-    if (isNaN(amt) || amt < 0.01 || amt > 100000) return { ok: false, message: 'Enter a valid amount.', helper: '' };
-    if (!card) return { ok: true, message: '', helper: '' };
+    if (isNaN(amt) || amt < 0.01 || amt > 100000) return { ok: false, message: 'Enter a valid amount.', helper: '', cards: null as number | null };
+    if (!card) return { ok: true, message: '', helper: '', cards: null as number | null };
     const rule = parseAmountRule(card.amount);
-    const res = validateAmount(amt, rule);
-    return { ok: res.isValid, message: res.message || '', helper: getHelperText(rule) };
+    const res = validateAmount(amt, rule, { multiples: true });
+    return { ok: res.isValid, message: res.message || '', helper: getHelperText(rule, { multiples: true }), cards: res.isValid ? cardCount(amt, rule) : null };
   }, [amount, card]);
 
   const needsImages = TYPE_NEEDS[typeKey].id === 'images';
@@ -208,6 +209,10 @@ export default function ResubmitPanel({ trade, onResubmitted }: Props) {
               </p>
             </div>
           </div>
+
+          {amountCheck.cards && amountCheck.cards > 1 && (
+            <CardTally cards={amountCheck.cards} type={typeKey} photos={files.length + imagesKept} />
+          )}
 
           {typeKey === 'ecode' ? (
             <div>

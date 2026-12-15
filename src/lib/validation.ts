@@ -81,7 +81,28 @@ export function parseAmountRule(amountStr: string): ValidationRule {
     return { type: 'ANY', originalString: amountStr };
 }
 
-export function validateAmount(amount: number, rule: ValidationRule): { isValid: boolean; message?: string } {
+/** Is `amount` a whole number of `unit`? Tolerates float error (0.1 x 3). */
+function isWholeMultiple(amount: number, unit: number): boolean {
+    if (!(unit > 0)) return false;
+    const q = amount / unit;
+    return q >= 1 && Math.abs(q - Math.round(q)) < 1e-9;
+}
+
+/**
+ * How many cards an amount stands for, when that can be known: a card with one fixed value
+ * ("100 fixed") entered as 300 is 3 cards. Ranges, lists and open amounts can't say, so null.
+ */
+export function cardCount(amount: number, rule: ValidationRule): number | null {
+    if (rule.type !== 'EXACT' || rule.values?.length !== 1) return null;
+    const unit = rule.values[0];
+    return isWholeMultiple(amount, unit) ? Math.round(amount / unit) : null;
+}
+
+/**
+ * `multiples`: a fixed-value card may be traded in several copies, so the amount can be any
+ * whole multiple of an allowed value (two $100 cards = $200).
+ */
+export function validateAmount(amount: number, rule: ValidationRule, opts: { multiples?: boolean } = {}): { isValid: boolean; message?: string } {
     if (isNaN(amount) || amount <= 0) {
         return { isValid: false, message: 'Enter a valid amount' };
     }
@@ -98,7 +119,17 @@ export function validateAmount(amount: number, rule: ValidationRule): { isValid:
             break;
 
         case 'EXACT':
-            if (!rule.values?.includes(amount)) {
+            if (opts.multiples) {
+                const vals = rule.values ?? [];
+                if (!vals.some(v => isWholeMultiple(amount, v))) {
+                    return {
+                        isValid: false,
+                        message: vals.length === 1
+                            ? `Each card is $${vals[0]}, so enter $${vals[0]}, $${vals[0] * 2}, $${vals[0] * 3}...`
+                            : `Enter a multiple of $${vals.join(', $')}`,
+                    };
+                }
+            } else if (!rule.values?.includes(amount)) {
                 const joined = rule.values?.join(', $') || '';
                 return { isValid: false, message: `Only specific amounts allowed: $${joined}` };
             }
@@ -118,12 +149,14 @@ export function validateAmount(amount: number, rule: ValidationRule): { isValid:
     return { isValid: true };
 }
 
-export function getHelperText(rule: ValidationRule): string {
+export function getHelperText(rule: ValidationRule, opts: { multiples?: boolean } = {}): string {
     switch (rule.type) {
         case 'RANGE':
             return `Allowed range: $${rule.min} - $${rule.max}`;
         case 'EXACT':
-            return `Allowed amounts: $${rule.values?.join(', $')}`;
+            return opts.multiples
+                ? `Per card: $${rule.values?.join(', $')}. Trading several? Enter the combined total`
+                : `Allowed amounts: $${rule.values?.join(', $')}`;
         case 'MULTIPLE':
             return `Multiples of ${rule.multipleOf}`;
         default:

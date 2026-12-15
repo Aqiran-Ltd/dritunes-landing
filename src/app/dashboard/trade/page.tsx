@@ -28,9 +28,10 @@ import {
 } from '@heroicons/react/24/outline';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
-import { parseAmountRule, validateAmount, getHelperText } from '@/lib/validation';
 import { MAX_TRADE_IMAGES, MAX_TRADE_IMAGE_BYTES, ALLOWED_TRADE_IMAGE_TYPES } from '@/lib/submissionRules';
 import TypeCheck from '@/components/trade/TypeCheck';
+import CardTally from '@/components/trade/CardTally';
+import { parseAmountRule, validateAmount, getHelperText, cardCount } from '@/lib/validation';
 
 export default function TradePage() {
   useAuth();
@@ -273,22 +274,15 @@ export default function TradePage() {
      return activeCard.rates.ghsEcode;
   }, [activeCard, selectedType]);
 
+  // Fixed-value cards can be traded in several copies, so the amount may be any whole multiple of the card value.
   const amountCheck = useMemo(() => {
-      if (!activeCard) {
-          return { isValid: false, message: '', helper: '' };
-      }
+      if (!activeCard) return { isValid: false, message: '', helper: '', cards: null as number | null };
       const rule = parseAmountRule(activeCard.amount);
-      const helper = getHelperText(rule);
-      if (!amount.trim()) {
-          return { isValid: false, message: '', helper };
-      }
+      const helper = getHelperText(rule, { multiples: true });
+      if (!amount.trim()) return { isValid: false, message: '', helper, cards: null as number | null };
       const amt = parseFloat(amount);
-      const res = validateAmount(amt, rule);
-      return {
-          isValid: res.isValid,
-          message: res.message || '',
-          helper,
-      };
+      const res = validateAmount(amt, rule, { multiples: true });
+      return { isValid: res.isValid, message: res.message || '', helper, cards: res.isValid ? cardCount(amt, rule) : null };
   }, [activeCard, amount]);
 
   const estimatedPayout = useMemo(() => {
@@ -474,6 +468,10 @@ export default function TradePage() {
                           )}
                       </div>
 
+                      {amountCheck.cards && amountCheck.cards > 1 && selectedType && (
+                          <CardTally cards={amountCheck.cards} type={selectedType} photos={attachments.length} />
+                      )}
+
                       {selectedType === 'ecode' ? (
                           <div>
                               <label className="block text-sm font-medium text-gray-500 mb-1">
@@ -486,7 +484,7 @@ export default function TradePage() {
                                   maxLength={500}
                                   onChange={e => setCode(e.target.value)}
                                   className="w-full p-3 rounded-xl bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 focus:border-gold-500 dark:focus:border-gold-400 focus:ring-4 focus:ring-gold-500/15 font-mono text-gray-900 dark:text-white outline-none transition-all"
-                                  placeholder="Enter your gift card code..."
+                                  placeholder={amountCheck.cards && amountCheck.cards > 1 ? `Enter all ${amountCheck.cards} codes, separated by commas...` : 'Enter your gift card code...'}
                                   required
                               />
                           </div>
