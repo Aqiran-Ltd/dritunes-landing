@@ -26,6 +26,9 @@ import BrandLogo from "@/components/BrandLogo";
 import BrandImage from "@/components/BrandImage";
 import BuyerDesk, { type Status } from "./BuyerDesk";
 import CountrySections from "./CountrySections";
+import ExcelTools from "./ExcelTools";
+import ImportReport from "./ImportReport";
+import { ExcelImportError, buildTemplate, readRates, templateFileName, type ImportResult } from "@/lib/buyerExcel";
 
 const IDLE_TIMEOUT_MS = 15 * 60_000;
 const RATE_INPUT_REGEX = /^\d{0,5}(\.\d{0,4})?$/;
@@ -52,6 +55,7 @@ export default function BuyerPortal() {
   const [status, setStatus] = useState<Status>("all");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<Notice>(null);
+  const [imported, setImported] = useState<{ result: ImportResult; fileName: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,6 +64,7 @@ export default function BuyerPortal() {
     setToken(null);
     setSheet(null);
     setDrafts({});
+    setImported(null);
     setTokenInput("");
     setNotice(text ? { kind: "info", text } : null);
   }, []);
@@ -95,6 +100,7 @@ export default function BuyerPortal() {
         const res = await buyerService.sheet(t);
         setSheet({ data: res.data, meta: res.meta });
         setDrafts({});
+        setImported(null);
         setNow(Date.now());
       } catch (err) {
         handleError(err);
@@ -312,6 +318,43 @@ export default function BuyerPortal() {
     }
   };
 
+  const downloadTemplate = async () => {
+    if (!sheet || busy) return;
+    setBusy(true);
+    try {
+      const url = URL.createObjectURL(await buildTemplate(sheet));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = templateFileName();
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      setNotice({ kind: "error", text: "We could not create the template. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The file only fills in the drafts: the buyer reviews and saves them like typed prices
+  const importFile = async (file: File) => {
+    if (!sheet || busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const result = await readRates(file, sheet);
+      setDrafts((d) => ({ ...d, ...result.updates }));
+      setImported({ result, fileName: file.name });
+    } catch (err) {
+      setImported(null);
+      setNotice({
+        kind: "error",
+        text: err instanceof ExcelImportError ? err.message : "We could not read that file. Please try again.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // Withdraw every quote (live or held) so the buyer has no active rates
   const clearAll = async () => {
     if (!token || busy || !sheet) return;
@@ -460,6 +503,9 @@ export default function BuyerPortal() {
                 <span className="font-semibold shrink-0">Review →</span>
               </button>
             )}
+
+            <ExcelTools busy={busy} onDownload={downloadTemplate} onFile={importFile} />
+            {imported && <ImportReport result={imported.result} fileName={imported.fileName} onClose={() => setImported(null)} />}
 
             <div className="sticky top-0 z-10 -mx-4 px-4 py-3 mt-4 mb-3 bg-gray-50/95 dark:bg-gray-950/95 backdrop-blur">
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
