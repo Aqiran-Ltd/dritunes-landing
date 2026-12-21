@@ -28,6 +28,8 @@ export interface BuyerSheetItem {
 
 export interface BuyerSheetGroup {
   asset_name: string;
+  /** The brand picture uploaded in the admin panel; may be a placeholder or missing. */
+  image?: string | null;
   items: BuyerSheetItem[];
 }
 

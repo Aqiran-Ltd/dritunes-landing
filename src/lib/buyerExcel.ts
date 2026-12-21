@@ -80,7 +80,7 @@ const BRAND_TINTS = ['#FDE7D3', '#DDEBFA', '#DDF2E3', '#F3E1F4', '#E8E6FA', '#FB
 const COUNTRY_TINTS = ['#DCE9F9', '#FFE9C7', '#E2F3DA', '#F7DDEB', '#DDF0EE', '#EAE3F7', '#FDE5DB', '#E6EBD3'];
 const DENOMINATION_TINTS = ['#F1F1F4', '#FFF0E0', '#E9F6FF', '#F0FFE9', '#FFEFF6', '#EFF0FF', '#FFFBE0', '#E8FFF8'];
 const TYPE_TINTS: Record<string, string> = { physical: '#D6ECFB', ecode: '#E6DEFB', ecode_image: '#D3F1EB' };
-const HEADER_ROW = 5; // the banner takes the rows above it
+const HEADER_ROW = 6; // the banner takes the rows above it
 
 /** Each distinct value takes the next tint in the palette, so repeats share a colour. */
 function tinter(palette: string[]) {
@@ -90,6 +90,27 @@ function tinter(palette: string[]) {
     if (!seen.has(key)) seen.set(key, seen.size);
     return palette[(seen.get(key) as number) % palette.length];
   };
+}
+
+/** The logo for the banner. If it cannot be fetched the template is still built, just without it. */
+async function loadLogo() {
+  try {
+    const res = await fetch('/logo/aqiran-xchange-full-logo-on-dark.png');
+    if (!res.ok) return null;
+    return {
+      content: await res.blob(),
+      contentType: 'image/png',
+      width: 200,
+      height: 66,
+      dpi: 96,
+      anchor: { row: 1, column: 1 },
+      offsetX: 14,
+      offsetY: 10,
+      title: 'Aqiran Xchange',
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<Blob> {
@@ -102,14 +123,31 @@ export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<
   const denominationTint = tinter(DENOMINATION_TINTS);
   const border = { bottomBorderColor: '#FFFFFF', bottomBorderStyle: 'thin' as const };
 
-  // Banner: an ink band with the wordmark, the buyer and what the sheet is for, closed by a gold rule
-  const band = { backgroundColor: INK, columnSpan: columnsCount, alignVertical: 'center' as const };
+  // Banner: the logo on an ink band at the left, what the sheet is and who it is for at the right
+  const ink = { backgroundColor: INK, alignVertical: 'center' as const };
+  const right = { ...ink, columnSpan: 3, align: 'right' as const };
+  const blank = (height: number) => [{ ...ink, height }, { ...ink }, { ...ink }];
+  const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const banner = [
-    [{ value: 'AQIRAN XCHANGE', ...band, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 20, height: 40 }],
-    [{ value: `Buyer rate sheet${buyerName ? ` · ${buyerName}` : ''}`, ...band, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 14, height: 22 }],
-    [{ value: `Prices in cedis (GHS) · valid ${sheet.meta.quote_valid_hours} hours after saving · generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, ...band, textColor: '#C9C9CF', fontSize: 10, height: 20 }],
-    [{ value: '', backgroundColor: GOLD, columnSpan: columnsCount, height: 4 }],
+    [...blank(32), { value: 'BUYER RATE SHEET', ...right, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 18 }],
+    [...blank(26), { value: buyerName, ...right, textColor: '#FFFFFF', fontWeight: 'bold' as const, fontSize: 13 }],
+    [...blank(24), { value: `Generated ${generated}`, ...right, textColor: '#C9C9CF', fontSize: 10 }],
+    [{ value: '', backgroundColor: GOLD, columnSpan: columnsCount, height: 5 }],
+    [
+      {
+        value: `Prices in cedis (GHS), valid ${sheet.meta.quote_valid_hours} hours after saving. Fill in only the yellow "New rate" column: leave a cell empty to keep that price, enter 0 to take it down. You can keep just the rows you want to change.`,
+        columnSpan: columnsCount,
+        backgroundColor: '#FFF8E1',
+        textColor: '#6B5200',
+        fontSize: 10,
+        wrap: true,
+        alignVertical: 'center' as const,
+        height: 36,
+      },
+    ],
   ];
+
+  const logo = await loadLogo();
 
   const head = { fontWeight: 'bold' as const, backgroundColor: GOLD, textColor: INK, alignVertical: 'center' as const, height: 24 };
   let previousBrand: string | null = null;
@@ -174,6 +212,7 @@ export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<
         data: ratesData,
         columns: [{ width: 26 }, { width: 22 }, { width: 16 }, { width: 18 }, { width: 20 }, { width: 18 }],
         stickyRowsCount: HEADER_ROW,
+        ...(logo ? { images: [logo] } : {}),
         showGridLines: false,
       },
       { sheet: 'How to use', data: help, columns: [{ width: 24 }, { width: 100 }], showGridLines: false },
