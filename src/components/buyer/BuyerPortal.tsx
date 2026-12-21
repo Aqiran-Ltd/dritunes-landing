@@ -15,6 +15,7 @@ import {
 import {
   BuyerApiError,
   BuyerSheet,
+  type BuyerSheetItem,
   buyerService,
   clearToken,
   consumeTokenFromHash,
@@ -28,11 +29,16 @@ import BuyerDesk, { type Status } from "./BuyerDesk";
 import CountrySections from "./CountrySections";
 import ExcelTools from "./ExcelTools";
 import ImportReport from "./ImportReport";
+import { countryName } from "@/components/buyer/CountrySections";
 import { ExcelImportError, buildTemplate, readRates, templateFileName, type ImportResult } from "@/lib/buyerExcel";
 
 const IDLE_TIMEOUT_MS = 15 * 60_000;
 const RATE_INPUT_REGEX = /^\d{0,5}(\.\d{0,4})?$/;
 const MAX_RATE = 100_000;
+
+type PriceState = "any" | "priced" | "unpriced" | "expiring" | "edited";
+const EXPIRING_MS = 6 * 60 * 60 * 1000;
+const OTHER_COUNTRY = "—";
 
 type Kind = "all" | "physical" | "ecode" | "ecode_image";
 
@@ -53,6 +59,10 @@ export default function BuyerPortal() {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<Kind>("all");
   const [status, setStatus] = useState<Status>("all");
+  const [brand, setBrand] = useState("");
+  const [country, setCountry] = useState("");
+  const [denom, setDenom] = useState("");
+  const [price, setPrice] = useState<PriceState>("any");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<Notice>(null);
   const [imported, setImported] = useState<{ result: ImportResult; fileName: string } | null>(null);
@@ -191,15 +201,54 @@ export default function BuyerPortal() {
     return { counts: c, soonestMs: soonest != null ? Math.max(0, soonest) : null };
   }, [itemsById, now]);
 
+  // Choices for the dropdowns come from the cards on today's list
+  const filterOptions = useMemo(() => {
+    const brands: string[] = [];
+    const countries = new Set<string>();
+    const denoms = new Set<string>();
+    for (const g of sheet?.data ?? []) {
+      brands.push(g.asset_name);
+      for (const i of g.items) {
+        countries.add(i.country_code ?? OTHER_COUNTRY);
+        if (i.denomination) denoms.add(i.denomination);
+      }
+    }
+    return {
+      brands: brands.sort((a, b) => a.localeCompare(b)),
+      countries: [...countries].map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name)),
+      denoms: [...denoms].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+    };
+  }, [sheet]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!sheet) return [];
+    const edited = new Set(dirtyIds);
+    const matchesPrice = (i: BuyerSheetItem) => {
+      const left = i.expires_at ? new Date(i.expires_at).getTime() - now : null;
+      switch (price) {
+        case "priced":
+          return i.my_rate != null;
+        case "unpriced":
+          return i.my_rate == null;
+        case "expiring":
+          return i.my_rate != null && !i.expired && left != null && left <= EXPIRING_MS;
+        case "edited":
+          return edited.has(i.rate_id);
+        default:
+          return true;
+      }
+    };
     return sheet.data
+      .filter((g) => !brand || g.asset_name === brand)
       .map((g) => ({
         ...g,
         items: g.items.filter(
           (i) =>
             (kind === "all" || i.type === kind) &&
+            (!country || (i.country_code ?? OTHER_COUNTRY) === country) &&
+            (!denom || i.denomination === denom) &&
+            matchesPrice(i) &&
             (status === "all" ||
               (status === "held" && i.pending_rate != null) ||
               (status === "live" && i.my_rate != null && !i.expired) ||
@@ -208,9 +257,22 @@ export default function BuyerPortal() {
         ),
       }))
       .filter((g) => g.items.length > 0);
-  }, [sheet, search, kind, status]);
+  }, [sheet, search, kind, status, brand, country, denom, price, dirtyIds, now]);
 
-  const searching = search.trim() !== "" || kind !== "all" || status !== "all";
+  const activeFilters = [search.trim() !== "", kind !== "all", status !== "all", brand !== "", country !== "", denom !== "", price !== "any"].filter(Boolean).length;
+  const searching = activeFilters > 0;
+  const shownCount = filtered.reduce((n, g) => n + g.items.length, 0);
+  const totalCount = sheet?.data.reduce((n, g) => n + g.items.length, 0) ?? 0;
+
+  const clearFilters = () => {
+    setSearch("");
+    setKind("all");
+    setStatus("all");
+    setBrand("");
+    setCountry("");
+    setDenom("");
+    setPrice("any");
+  };
 
   const dirtyGroups = useMemo(() => {
     const ids = new Set(dirtyIds);
@@ -545,6 +607,52 @@ export default function BuyerPortal() {
                   ))}
                 </div>
               </div>
+              <div className="mt-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
+                {(
+                  [
+                    ["Brand", brand, setBrand, "All brands", filterOptions.brands.map((b) => [b, b])],
+                    ["Country", country, setCountry, "All countries", filterOptions.countries.map((c) => [c.code, c.name])],
+                    ["Denomination", denom, setDenom, "All denominations", filterOptions.denoms.map((d) => [d, d])],
+                  ] as const
+                ).map(([label, value, set, all, options]) => (
+                  <select
+                    key={label}
+                    aria-label={label}
+                    value={value}
+                    onChange={(e) => set(e.target.value)}
+                    className="w-full min-w-0 py-2.5 px-3 rounded-xl text-base sm:text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500"
+                  >
+                    <option value="">{all}</option>
+                    {options.map(([v, text]) => (
+                      <option key={v} value={v}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                <select
+                  aria-label="Price state"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value as PriceState)}
+                  className="w-full min-w-0 py-2.5 px-3 rounded-xl text-base sm:text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500"
+                >
+                  <option value="any">Any price state</option>
+                  <option value="priced">Priced</option>
+                  <option value="unpriced">Not priced</option>
+                  <option value="expiring">Expiring soon</option>
+                  <option value="edited">Edited, not saved</option>
+                </select>
+              </div>
+              {searching && (
+                <div className="mt-2 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400" aria-live="polite">
+                  <span>
+                    Showing {shownCount} of {totalCount} cards
+                  </span>
+                  <button type="button" onClick={clearFilters} className="font-semibold text-gold-700 dark:text-gold underline underline-offset-4 cursor-pointer">
+                    Clear {activeFilters} {activeFilters === 1 ? "filter" : "filters"}
+                  </button>
+                </div>
+              )}
             </div>
 
             {filtered.length === 0 && (
@@ -556,11 +664,7 @@ export default function BuyerPortal() {
                 {searching && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setKind("all");
-                      setStatus("all");
-                    }}
+                    onClick={clearFilters}
                     className="mt-3 text-sm font-semibold text-gold-700 dark:text-gold underline underline-offset-4 cursor-pointer"
                   >
                     Clear filters

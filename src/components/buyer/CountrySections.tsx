@@ -16,7 +16,7 @@ const TYPES = [
 const OTHER = "—";
 
 let regionNames: Intl.DisplayNames | null = null;
-const countryName = (code: string) => {
+export const countryName = (code: string) => {
   if (code === OTHER) return "Other";
   try {
     regionNames ??= new Intl.DisplayNames(["en"], { type: "region" });

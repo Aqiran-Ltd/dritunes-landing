@@ -6,9 +6,9 @@
 // (including the server's approval hold for large rises).
 //
 // Template layout, sheet "Rates", one row per card:
-//   A Brand | B Country | C Type | D Denomination | E Current rate (GHS) | F New rate (GHS) | G Rate ID
+//   A Brand | B Country | C Type | D Denomination | E Current rate (GHS) | F New rate (GHS)
 //   - Only "New rate" is filled in. Blank = leave as is. 0 = take the price down.
-//   - Rows are matched on Rate ID; if that is missing or altered, on brand + country + type + denomination.
+//   - Rows are matched on brand + country + type + denomination (older files that carry a Rate ID column still match on it).
 //
 // The Excel libraries are loaded on demand so they never weigh down the portal itself.
 
@@ -32,7 +32,6 @@ const HEADERS = {
   denomination: 'Denomination',
   current: 'Current rate (GHS)',
   next: 'New rate (GHS)',
-  id: 'Rate ID',
 } as const;
 
 export class ExcelImportError extends Error {}
@@ -136,7 +135,6 @@ export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<
           : { value: '', ...base },
         // The one cell to fill in, tinted and outlined so it stands out
         { ...base, backgroundColor: '#FFF4CC', fontWeight: 'bold' as const },
-        { value: item.rate_id, ...base, textColor: '#9CA3AF' },
       ];
     }),
   ];
@@ -153,7 +151,7 @@ export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<
     [{ value: '' }, { value: '' }],
     [{ value: 'Step 1', ...step }, { value: 'Type the price for each card in the yellow "New rate (GHS)" column, in cedis, like 12.50.' }],
     [{ value: 'Step 2', ...step }, { value: 'Leave a cell empty to keep that price as it is. Enter 0 to take a price down.' }],
-    [{ value: 'Step 3', ...step }, { value: 'Do not change the Rate ID column or the order of the columns. You may delete rows you do not need.' }],
+    [{ value: 'Step 3', ...step }, { value: 'Do not change the Brand, Country, Type or Denomination cells: they are how each row is matched to a card. You may delete rows you do not need.' }],
     [{ value: 'Step 4', ...step }, { value: 'Save as .xlsx and upload it with "Import from Excel".' }],
     [{ value: 'Step 5', ...step }, { value: 'Check the prices on the page, then press Save. Nothing goes live until you save.' }],
     [{ value: '' }, { value: '' }],
@@ -174,7 +172,7 @@ export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<
       {
         sheet: RATES_SHEET,
         data: ratesData,
-        columns: [{ width: 26 }, { width: 22 }, { width: 16 }, { width: 18 }, { width: 20 }, { width: 18 }, { width: 10 }],
+        columns: [{ width: 26 }, { width: 22 }, { width: 16 }, { width: 18 }, { width: 20 }, { width: 18 }],
         stickyRowsCount: HEADER_ROW,
         showGridLines: false,
       },
