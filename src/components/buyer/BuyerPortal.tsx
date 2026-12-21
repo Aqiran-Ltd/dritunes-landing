@@ -29,6 +29,7 @@ import BuyerDesk, { type Status } from "./BuyerDesk";
 import CountrySections from "./CountrySections";
 import ExcelTools from "./ExcelTools";
 import ImportReport from "./ImportReport";
+import { Select, type SelectOption } from "@/components/ui/Select";
 import { countryName } from "@/components/buyer/CountrySections";
 import { ExcelImportError, buildTemplate, readRates, templateFileName, type ImportResult } from "@/lib/buyerExcel";
 
@@ -39,6 +40,43 @@ const MAX_RATE = 100_000;
 type PriceState = "any" | "priced" | "unpriced" | "expiring" | "edited";
 const EXPIRING_MS = 6 * 60 * 60 * 1000;
 const OTHER_COUNTRY = "—";
+const PRICE_STATES: SelectOption[] = [
+  { id: "priced", name: "Priced" },
+  { id: "unpriced", name: "Not priced" },
+  { id: "expiring", name: "Expiring soon" },
+  { id: "edited", name: "Edited, not saved" },
+];
+
+/** A searchable dropdown whose first choice clears the filter. */
+function FilterSelect({
+  label,
+  all,
+  value,
+  onChange,
+  options,
+  searchable = true,
+}: {
+  label: string;
+  all: string;
+  value: string;
+  onChange: (id: string) => void;
+  options: SelectOption[];
+  searchable?: boolean;
+}) {
+  const allOption: SelectOption = { id: "", name: all };
+  const selected = options.find((o) => String(o.id) === value) ?? allOption;
+  return (
+    <div aria-label={label} className="min-w-0">
+      <Select
+        options={[allOption, ...options]}
+        value={selected}
+        onChange={(o) => onChange(String(o.id))}
+        searchable={searchable && options.length > 6}
+        className="space-y-0 [&_button]:py-2.5 [&_button]:rounded-xl"
+      />
+    </div>
+  );
+}
 
 type Kind = "all" | "physical" | "ecode" | "ecode_image";
 
@@ -608,40 +646,10 @@ export default function BuyerPortal() {
                 </div>
               </div>
               <div className="mt-2 grid grid-cols-2 lg:grid-cols-4 gap-2">
-                {(
-                  [
-                    ["Brand", brand, setBrand, "All brands", filterOptions.brands.map((b) => [b, b])],
-                    ["Country", country, setCountry, "All countries", filterOptions.countries.map((c) => [c.code, c.name])],
-                    ["Denomination", denom, setDenom, "All denominations", filterOptions.denoms.map((d) => [d, d])],
-                  ] as const
-                ).map(([label, value, set, all, options]) => (
-                  <select
-                    key={label}
-                    aria-label={label}
-                    value={value}
-                    onChange={(e) => set(e.target.value)}
-                    className="w-full min-w-0 py-2.5 px-3 rounded-xl text-base sm:text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500"
-                  >
-                    <option value="">{all}</option>
-                    {options.map(([v, text]) => (
-                      <option key={v} value={v}>
-                        {text}
-                      </option>
-                    ))}
-                  </select>
-                ))}
-                <select
-                  aria-label="Price state"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value as PriceState)}
-                  className="w-full min-w-0 py-2.5 px-3 rounded-xl text-base sm:text-sm bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-gold-500"
-                >
-                  <option value="any">Any price state</option>
-                  <option value="priced">Priced</option>
-                  <option value="unpriced">Not priced</option>
-                  <option value="expiring">Expiring soon</option>
-                  <option value="edited">Edited, not saved</option>
-                </select>
+                <FilterSelect label="Brand" all="All brands" value={brand} onChange={setBrand} options={filterOptions.brands.map((b) => ({ id: b, name: b }))} />
+                <FilterSelect label="Country" all="All countries" value={country} onChange={setCountry} options={filterOptions.countries.map((c) => ({ id: c.code, name: c.name }))} />
+                <FilterSelect label="Denomination" all="All denominations" value={denom} onChange={setDenom} options={filterOptions.denoms.map((d) => ({ id: d, name: d }))} />
+                <FilterSelect label="Price state" all="Any price state" value={price === "any" ? "" : price} onChange={(v) => setPrice((v || "any") as PriceState)} options={PRICE_STATES} searchable={false} />
               </div>
               {searching && (
                 <div className="mt-2 flex items-center justify-between text-xs text-gray-500 dark:text-gray-400" aria-live="polite">
@@ -708,7 +716,7 @@ export default function BuyerPortal() {
                         className="flex-1 min-w-0 flex items-center gap-3 pl-4 sm:pl-5 py-3 text-left cursor-pointer"
                       >
                         <span className="relative w-14 sm:w-16 aspect-[3/2] shrink-0 rounded-md overflow-hidden ring-1 ring-black/5 dark:ring-white/10">
-                          <BrandImage name={group.asset_name} variant="mini" sizes="64px" />
+                          <BrandImage name={group.asset_name} imageUrl={group.image ?? undefined} variant="mini" sizes="64px" />
                         </span>
                         <span className="flex-1 min-w-0">
                           <h2 className="font-semibold truncate">{group.asset_name}</h2>
