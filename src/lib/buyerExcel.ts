@@ -73,42 +73,112 @@ export function templateFileName(): string {
 }
 
 /** The workbook the buyer fills in, pre-listed with every card and their current prices. */
-export async function buildTemplate(sheet: BuyerSheet): Promise<Blob> {
+// Brand colours, and the soft tints used to tell brands, countries and denominations apart.
+// Keep these identical to the admin template (dritunes-admin app/Services/BuyerRateExcel.php).
+const INK = '#141416';
+const GOLD = '#F5B400';
+const BRAND_TINTS = ['#FDE7D3', '#DDEBFA', '#DDF2E3', '#F3E1F4', '#E8E6FA', '#FBE0E4', '#E0F1F2', '#EFEAD9'];
+const COUNTRY_TINTS = ['#DCE9F9', '#FFE9C7', '#E2F3DA', '#F7DDEB', '#DDF0EE', '#EAE3F7', '#FDE5DB', '#E6EBD3'];
+const DENOMINATION_TINTS = ['#F1F1F4', '#FFF0E0', '#E9F6FF', '#F0FFE9', '#FFEFF6', '#EFF0FF', '#FFFBE0', '#E8FFF8'];
+const TYPE_TINTS: Record<string, string> = { physical: '#D6ECFB', ecode: '#E6DEFB', ecode_image: '#D3F1EB' };
+const HEADER_ROW = 5; // the banner takes the rows above it
+
+/** Each distinct value takes the next tint in the palette, so repeats share a colour. */
+function tinter(palette: string[]) {
+  const seen = new Map<string, number>();
+  return (value: string) => {
+    const key = value.toLowerCase();
+    if (!seen.has(key)) seen.set(key, seen.size);
+    return palette[(seen.get(key) as number) % palette.length];
+  };
+}
+
+export async function buildTemplate(sheet: BuyerSheet, buyerName = ''): Promise<Blob> {
   const { default: writeExcelFile } = await import('write-excel-file/universal-single-thread');
 
-  const head = { fontWeight: 'bold' as const, backgroundColor: '#F5B400', textColor: '#141416' };
   const rows = flatten(sheet);
+  const columnsCount = Object.keys(HEADERS).length;
+  const brandTint = tinter(BRAND_TINTS);
+  const countryTint = tinter(COUNTRY_TINTS);
+  const denominationTint = tinter(DENOMINATION_TINTS);
+  const border = { bottomBorderColor: '#FFFFFF', bottomBorderStyle: 'thin' as const };
 
-  const ratesData = [
-    Object.values(HEADERS).map((value) => ({ value, ...head })),
-    ...rows.map(({ brand, item }) => [
-      { value: brand },
-      { value: countryName(item.country_code) },
-      { value: TYPE_LABELS[item.type ?? ''] ?? item.type ?? '' },
-      { value: item.denomination ?? '' },
-      item.my_rate != null ? { value: item.my_rate, format: '0.00##', textColor: '#6B7280' } : { value: '' },
-      // The one cell to fill in, tinted so it stands out
-      { backgroundColor: '#FFF4CC' },
-      { value: item.rate_id, textColor: '#9CA3AF' },
-    ]),
+  // Banner: an ink band with the wordmark, the buyer and what the sheet is for, closed by a gold rule
+  const band = { backgroundColor: INK, columnSpan: columnsCount, alignVertical: 'center' as const };
+  const banner = [
+    [{ value: 'AQIRAN XCHANGE', ...band, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 20, height: 40 }],
+    [{ value: `Buyer rate sheet${buyerName ? ` · ${buyerName}` : ''}`, ...band, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 14, height: 22 }],
+    [{ value: `Prices in cedis (GHS) · valid ${sheet.meta.quote_valid_hours} hours after saving · generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, ...band, textColor: '#C9C9CF', fontSize: 10, height: 20 }],
+    [{ value: '', backgroundColor: GOLD, columnSpan: columnsCount, height: 4 }],
   ];
 
+  const head = { fontWeight: 'bold' as const, backgroundColor: GOLD, textColor: INK, alignVertical: 'center' as const, height: 24 };
+  let previousBrand: string | null = null;
+
+  const ratesData = [
+    ...banner,
+    Object.values(HEADERS).map((value) => ({ value, ...head })),
+    ...rows.map(({ brand, item }) => {
+      const country = countryName(item.country_code);
+      const newBrand = previousBrand !== null && previousBrand !== brand;
+      previousBrand = brand;
+      // A gold rule where a new brand starts
+      const rule = newBrand ? { topBorderColor: GOLD, topBorderStyle: 'medium' as const } : {};
+      const base = { ...border, ...rule, textColor: INK, alignVertical: 'center' as const };
+
+      return [
+        { value: brand, ...base, fontWeight: 'bold' as const, backgroundColor: brandTint(brand) },
+        { value: country, ...base, backgroundColor: countryTint(country) },
+        { value: TYPE_LABELS[item.type ?? ''] ?? item.type ?? '', ...base, backgroundColor: TYPE_TINTS[item.type ?? ''] ?? '#F1F1F4' },
+        { value: item.denomination ?? '', ...base, backgroundColor: denominationTint(item.denomination ?? '') },
+        item.my_rate != null
+          ? { value: item.my_rate, ...base, format: '0.00##', textColor: '#6B7280' }
+          : { value: '', ...base },
+        // The one cell to fill in, tinted and outlined so it stands out
+        { ...base, backgroundColor: '#FFF4CC', fontWeight: 'bold' as const },
+        { value: item.rate_id, ...base, textColor: '#9CA3AF' },
+      ];
+    }),
+  ];
+
+  const step = { fontWeight: 'bold' as const, textColor: '#8F6800' };
+  const key = (label: string, color: string, text: string) => [
+    { value: label, backgroundColor: color, fontWeight: 'bold' as const, textColor: INK },
+    { value: text },
+  ];
   const help = [
-    [{ value: 'How to send your rates with Excel', fontWeight: 'bold' as const, fontSize: 14 }],
-    [{ value: '' }],
-    [{ value: '1. Type your price for each card in the yellow "New rate (GHS)" column, in cedis, like 12.50.' }],
-    [{ value: '2. Leave the cell empty to keep the price as it is. Enter 0 to take a price down.' }],
-    [{ value: '3. Do not change the Rate ID column or the order of the columns. You may delete rows you do not need.' }],
-    [{ value: '4. Save as .xlsx, then upload it with "Import from Excel" on the buyer page.' }],
-    [{ value: '5. Check the prices on the page, then press Save. Nothing goes live until you save.' }],
-    [{ value: '' }],
-    [{ value: `Prices stay valid for ${sheet.meta.quote_valid_hours} hours after you save. Very large rises are held for approval.` }],
+    [{ value: 'AQIRAN XCHANGE', backgroundColor: INK, textColor: GOLD, fontWeight: 'bold' as const, fontSize: 16, height: 30, alignVertical: 'center' as const }, { value: '', backgroundColor: INK }],
+    [{ value: 'How to send rates with Excel', backgroundColor: INK, textColor: '#FFFFFF', fontWeight: 'bold' as const, fontSize: 12 }, { value: '', backgroundColor: INK }],
+    [{ value: '', backgroundColor: GOLD, height: 4 }, { value: '', backgroundColor: GOLD }],
+    [{ value: '' }, { value: '' }],
+    [{ value: 'Step 1', ...step }, { value: 'Type the price for each card in the yellow "New rate (GHS)" column, in cedis, like 12.50.' }],
+    [{ value: 'Step 2', ...step }, { value: 'Leave a cell empty to keep that price as it is. Enter 0 to take a price down.' }],
+    [{ value: 'Step 3', ...step }, { value: 'Do not change the Rate ID column or the order of the columns. You may delete rows you do not need.' }],
+    [{ value: 'Step 4', ...step }, { value: 'Save as .xlsx and upload it with "Import from Excel".' }],
+    [{ value: 'Step 5', ...step }, { value: 'Check the prices on the page, then press Save. Nothing goes live until you save.' }],
+    [{ value: '' }, { value: '' }],
+    [{ value: 'Valid for', ...step }, { value: `${sheet.meta.quote_valid_hours} hours after saving. Very large rises are held for approval.` }],
+    [{ value: '' }, { value: '' }],
+    [{ value: 'Colour key', fontWeight: 'bold' as const, fontSize: 12 }, { value: '' }],
+    key('Brand', BRAND_TINTS[0], 'Each brand has its own colour, with a gold line where a new brand starts.'),
+    key('Country', COUNTRY_TINTS[0], 'Each country has its own colour.'),
+    key('Type: Physical', TYPE_TINTS.physical, 'Physical cards (blue).'),
+    key('Type: E-Code', TYPE_TINTS.ecode, 'E-Codes typed in (violet).'),
+    key('Type: E-Code (image)', TYPE_TINTS.ecode_image, 'E-Codes sent as a screenshot (teal).'),
+    key('Denomination', DENOMINATION_TINTS[1], 'Each denomination has its own colour.'),
+    key('New rate', '#FFF4CC', 'The yellow column is the only one you fill in.'),
   ];
 
   return writeExcelFile(
     [
-      { sheet: RATES_SHEET, data: ratesData, columns: [{ width: 26 }, { width: 22 }, { width: 16 }, { width: 18 }, { width: 20 }, { width: 18 }, { width: 10 }], stickyRowsCount: 1 },
-      { sheet: 'How to use', data: help, columns: [{ width: 110 }], showGridLines: false },
+      {
+        sheet: RATES_SHEET,
+        data: ratesData,
+        columns: [{ width: 26 }, { width: 22 }, { width: 16 }, { width: 18 }, { width: 20 }, { width: 18 }, { width: 10 }],
+        stickyRowsCount: HEADER_ROW,
+        showGridLines: false,
+      },
+      { sheet: 'How to use', data: help, columns: [{ width: 24 }, { width: 100 }], showGridLines: false },
     ],
     {}
   ).toBlob();

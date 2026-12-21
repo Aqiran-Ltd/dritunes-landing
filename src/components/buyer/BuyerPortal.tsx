@@ -322,7 +322,7 @@ export default function BuyerPortal() {
     if (!sheet || busy) return;
     setBusy(true);
     try {
-      const url = URL.createObjectURL(await buildTemplate(sheet));
+      const url = URL.createObjectURL(await buildTemplate(sheet, sheet.meta.buyer));
       const link = document.createElement("a");
       link.href = url;
       link.download = templateFileName();
