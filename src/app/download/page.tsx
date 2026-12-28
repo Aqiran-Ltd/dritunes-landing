@@ -7,7 +7,7 @@ import { AppStoreBadge, PlayStoreBadge } from "@/components/StoreBadges";
 export const metadata: Metadata = {
   title: "Download the Aqiran Xchange App",
   description:
-    "Get the Aqiran Xchange mobile app. Available now on Google Play for Android, with the App Store version coming soon.",
+    "Get the Aqiran Xchange mobile app. Available on the App Store for iPhone and on Google Play for Android.",
   alternates: { canonical: "/download" },
 };
 

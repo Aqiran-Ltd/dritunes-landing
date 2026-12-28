@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.aqiranxchange.app";
+export const APP_STORE_URL = "https://apps.apple.com/us/app/aqiran-xchange/id6833922902";
 
 const badgeBase =
-  "group relative flex h-16 w-full sm:w-64 items-center gap-3 rounded-xl border px-5 text-left transition-[transform,background-color,border-color] duration-200 ease-out";
+  "flex h-16 w-full sm:w-64 items-center gap-3 rounded-xl border border-white/25 bg-black px-5 text-left text-white transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-gold-400 active:translate-y-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 motion-reduce:transition-none";
 
 const PlayIcon = (
   <svg viewBox="0 0 24 24" className="h-8 w-8 shrink-0" aria-hidden="true">
@@ -36,7 +37,7 @@ export function PlayStoreBadge() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Get Aqiran Xchange on Google Play"
-      className={`${badgeBase} border-white/25 bg-black text-white hover:-translate-y-0.5 hover:border-gold-400 active:translate-y-0 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500 motion-reduce:transition-none`}
+      className={badgeBase}
     >
       {PlayIcon}
       <Label small="Get it on" big="Google Play" />
@@ -46,16 +47,15 @@ export function PlayStoreBadge() {
 
 export function AppStoreBadge() {
   return (
-    <div
-      role="group"
-      aria-label="App Store: coming soon"
-      className={`${badgeBase} cursor-not-allowed border-gray-300 bg-gray-100 text-gray-500 dark:border-white/15 dark:bg-white/5 dark:text-gray-400`}
+    <a
+      href={APP_STORE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Download Aqiran Xchange on the App Store"
+      className={badgeBase}
     >
-      <span className="opacity-60">{AppleIcon}</span>
+      {AppleIcon}
       <Label small="Download on the" big="App Store" />
-      <span className="absolute -top-2.5 right-3 rounded-full bg-gold-500 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink">
-        Coming soon
-      </span>
-    </div>
+    </a>
   );
 }
