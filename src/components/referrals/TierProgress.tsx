@@ -46,7 +46,7 @@ export default function TierProgress({ tier }: { tier: ReferralOverview['tier'] 
         {next ? (
           <>
             <span className="font-bold text-gray-900 dark:text-white">{active}</span> of {next.min} friends have traded.{' '}
-            {remaining === 1 ? 'One more' : `${remaining} more`} unlocks {next.percent}% on every trade, including the ones you have already earned from going forward.
+            {remaining === 1 ? 'One more' : `${remaining} more`} unlocks {next.percent}% on every trade from then on.
           </>
         ) : (
           <>You are on our top rate. <span className="font-bold text-gray-900 dark:text-white">{active}</span> friends have traded.</>
