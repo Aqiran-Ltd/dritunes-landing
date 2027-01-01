@@ -14,16 +14,16 @@ export interface WalletTransaction {
   trade?: any; // Replace with concrete Trade interface later if needed
 }
 
-/** A promo welcome bonus that cannot be withdrawn until the customer has traded enough. */
-export interface BonusLock {
-  locked: number;
+/** A promo welcome bonus still to be earned. It is not part of the balance. */
+export interface PendingBonus {
+  amount: number;
   trades_required: number;
   trades_completed: number;
 }
 
 export interface WalletData {
   balance: string;
-  bonus_lock?: BonusLock | null;
+  pending_bonus?: PendingBonus | null;
   transactions: {
     current_page: number;
     data: WalletTransaction[];

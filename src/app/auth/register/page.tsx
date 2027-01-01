@@ -333,7 +333,7 @@ export default function RegisterPage() {
                   <p className="text-sm text-gray-800 dark:text-gray-100">
                     You&apos;re joining through <span className="font-bold">{codeCheck.label || codeCheck.referrer}</span>
                     {codeCheck.welcome_bonus > 0 && (
-                      <> — a <span className="font-bold text-gold-700 dark:text-gold-400">₵{codeCheck.welcome_bonus.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span> welcome bonus is credited to your wallet after your first paid trade.{(codeCheck.bonus_unlock_trades ?? 0) > 1 && ` You can withdraw it after ${codeCheck.bonus_unlock_trades} paid trades.`}</>
+                      <> — a <span className="font-bold text-gold-700 dark:text-gold-400">₵{codeCheck.welcome_bonus.toLocaleString('en-US', { maximumFractionDigits: 2 })}</span> welcome bonus shows in your wallet and is added to your balance after {(codeCheck.bonus_unlock_trades ?? 1) > 1 ? `${codeCheck.bonus_unlock_trades} successful trades` : 'your first successful trade'}.</>
                     )}
                   </p>
                 </div>

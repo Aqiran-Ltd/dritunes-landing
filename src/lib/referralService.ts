@@ -40,7 +40,7 @@ export interface CodeCheck {
   referrer: string | null;
   label: string | null;
   welcome_bonus: number;
-  /** Paid trades needed before the welcome bonus can be withdrawn; 0 or absent = no lock. */
+  /** Paid trades needed before the welcome bonus is added to the wallet. */
   bonus_unlock_trades?: number;
 }
 

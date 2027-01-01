@@ -115,13 +115,13 @@ export default function WalletPage() {
     return () => clearTimeout(timer);
   }, [loadWalletData]);
 
-  // A locked promo bonus is part of the balance but cannot be withdrawn yet.
-  const bonusLock = wallet?.bonus_lock;
-  const available = Math.max(0, Math.round((parseFloat(wallet?.balance || '0') - (bonusLock?.locked ?? 0)) * 100) / 100);
-  const tradesLeft = bonusLock ? bonusLock.trades_required - bonusLock.trades_completed : 0;
-  const lockNote = bonusLock
-    ? `₵${bonusLock.locked.toFixed(2)} welcome bonus is locked. Complete ${tradesLeft} more ${tradesLeft === 1 ? 'trade' : 'trades'} to withdraw it.`
-    : null;
+  // Shown from sign-up, but not money yet: it joins the balance once earned.
+  const bonus = wallet?.pending_bonus;
+  const tradesLeft = bonus ? bonus.trades_required - bonus.trades_completed : 0;
+  const bonusNote = !bonus ? null
+    : tradesLeft > 0
+      ? `Complete ${tradesLeft} more successful ${tradesLeft === 1 ? 'trade' : 'trades'} to add it to your balance.`
+      : 'Keep trading to unlock it.';
 
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -147,11 +147,6 @@ export default function WalletPage() {
 
     if (wallet && amount > parseFloat(wallet.balance)) {
         setWithdrawStatus({ type: 'error', message: 'Insufficient balance.' });
-        return;
-    }
-
-    if (lockNote && amount > available) {
-        setWithdrawStatus({ type: 'error', message: lockNote });
         return;
     }
 
@@ -210,12 +205,21 @@ export default function WalletPage() {
                        <h2 className="text-5xl font-black italic tracking-tighter">
                          ₵{parseFloat(wallet?.balance || '0').toLocaleString('en-US', { minimumFractionDigits: 2 })}
                        </h2>
-                       {lockNote && <p className="text-gray-400 text-xs font-medium mt-2">{lockNote}</p>}
                    </div>
                    <div className="p-4 bg-white/10 rounded-3xl backdrop-blur-md border border-white/10">
                        <WalletIcon className="w-8 h-8 text-white" />
                    </div>
                 </div>
+
+                {bonus && (
+                  <div className="rounded-3xl border border-gold-500/40 bg-gold-500/10 px-5 py-4">
+                    <p className="text-sm font-bold">
+                      ₵{bonus.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })} welcome bonus
+                      <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-gold-500">Locked</span>
+                    </p>
+                    <p className="text-xs text-gray-400 mt-1">{bonusNote}</p>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between gap-6 pt-4">
                    <div className="flex-1">
@@ -415,7 +419,7 @@ export default function WalletPage() {
                       type="number"
                       inputMode="decimal"
                       min="1"
-                      max={wallet ? available : undefined}
+                      max={wallet?.balance || undefined}
                       step="0.01"
                       value={withdrawAmount}
                       onChange={(e) => setWithdrawAmount(e.target.value)}
@@ -425,16 +429,15 @@ export default function WalletPage() {
                     />
                   </div>
                   <p className="text-[10px] text-gray-400 font-bold px-1 flex justify-between mt-2">
-                    <span>Available: ₵{available.toLocaleString()}</span>
+                    <span>Available: ₵{parseFloat(wallet?.balance || '0').toLocaleString()}</span>
                     <button 
                       type="button" 
-                      onClick={() => setWithdrawAmount(available.toFixed(2))}
+                      onClick={() => setWithdrawAmount(wallet?.balance || '0')}
                       className="text-gold-700 dark:text-gold-400 hover:underline"
                     >
                       Use Max
                     </button>
                   </p>
-                  {lockNote && <p className="text-xs text-gray-500 dark:text-gray-400 px-1">{lockNote}</p>}
                 </div>
 
                 <div className="space-y-1.5">
