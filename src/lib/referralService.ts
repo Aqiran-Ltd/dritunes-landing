@@ -40,6 +40,8 @@ export interface CodeCheck {
   referrer: string | null;
   label: string | null;
   welcome_bonus: number;
+  /** Paid trades needed before the welcome bonus can be withdrawn; 0 or absent = no lock. */
+  bonus_unlock_trades?: number;
 }
 
 export async function fetchReferralOverview(token: string, page = 1): Promise<ReferralOverview | null> {

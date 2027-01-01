@@ -115,6 +115,14 @@ export default function WalletPage() {
     return () => clearTimeout(timer);
   }, [loadWalletData]);
 
+  // A locked promo bonus is part of the balance but cannot be withdrawn yet.
+  const bonusLock = wallet?.bonus_lock;
+  const available = Math.max(0, Math.round((parseFloat(wallet?.balance || '0') - (bonusLock?.locked ?? 0)) * 100) / 100);
+  const tradesLeft = bonusLock ? bonusLock.trades_required - bonusLock.trades_completed : 0;
+  const lockNote = bonusLock
+    ? `₵${bonusLock.locked.toFixed(2)} welcome bonus is locked. Complete ${tradesLeft} more ${tradesLeft === 1 ? 'trade' : 'trades'} to withdraw it.`
+    : null;
+
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
     if (needsVerifiedContact) {
@@ -139,6 +147,11 @@ export default function WalletPage() {
 
     if (wallet && amount > parseFloat(wallet.balance)) {
         setWithdrawStatus({ type: 'error', message: 'Insufficient balance.' });
+        return;
+    }
+
+    if (lockNote && amount > available) {
+        setWithdrawStatus({ type: 'error', message: lockNote });
         return;
     }
 
@@ -197,6 +210,7 @@ export default function WalletPage() {
                        <h2 className="text-5xl font-black italic tracking-tighter">
                          ₵{parseFloat(wallet?.balance || '0').toLocaleString('en-US', { minimumFractionDigits: 2 })}
                        </h2>
+                       {lockNote && <p className="text-gray-400 text-xs font-medium mt-2">{lockNote}</p>}
                    </div>
                    <div className="p-4 bg-white/10 rounded-3xl backdrop-blur-md border border-white/10">
                        <WalletIcon className="w-8 h-8 text-white" />
@@ -401,7 +415,7 @@ export default function WalletPage() {
                       type="number"
                       inputMode="decimal"
                       min="1"
-                      max={wallet?.balance || undefined}
+                      max={wallet ? available : undefined}
                       step="0.01"
                       value={withdrawAmount}
                       onChange={(e) => setWithdrawAmount(e.target.value)}
@@ -411,15 +425,16 @@ export default function WalletPage() {
                     />
                   </div>
                   <p className="text-[10px] text-gray-400 font-bold px-1 flex justify-between mt-2">
-                    <span>Available: ₵{parseFloat(wallet?.balance || '0').toLocaleString()}</span>
+                    <span>Available: ₵{available.toLocaleString()}</span>
                     <button 
                       type="button" 
-                      onClick={() => setWithdrawAmount(wallet?.balance || '0')}
+                      onClick={() => setWithdrawAmount(available.toFixed(2))}
                       className="text-gold-700 dark:text-gold-400 hover:underline"
                     >
                       Use Max
                     </button>
                   </p>
+                  {lockNote && <p className="text-xs text-gray-500 dark:text-gray-400 px-1">{lockNote}</p>}
                 </div>
 
                 <div className="space-y-1.5">
